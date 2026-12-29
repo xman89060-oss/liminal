@@ -20,16 +20,23 @@ const GLOSS: float = 0.85
 static var _shaders: Dictionary = {}
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"detail_strength": 0.2, "specular_amount": 0.16, "specular_power": 28.0},
+	"floor": {"relief_strength": 0.9, "detail_strength": 0.04, "specular_amount": 0.14, "specular_power": 60.0},
+	"trim": {"specular_amount": 0.4, "specular_power": 50.0},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
 	var dim: float = clampf((1.0 - light) * 2.4, 0.0, 1.0)
 	# 遠端化成灰綠的暗影，看不出走廊在哪裡結束
-	var haze: Color = Color("#687c76").lerp(Color("#101a19"), dim)
+	var haze: Color = Color("#4a5b56").lerp(Color("#101a19"), dim)
 	result.background_color = haze
 	result.fog_light_color = haze
 	result.ambient_light_color = Color.WHITE.lerp(Color(0.74, 0.92, 0.86), dim)
-	result.fog_density *= 1.25
 	result.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	result.tonemap_white = 4.0
 	result.tonemap_exposure = 1.2
@@ -159,3 +166,7 @@ func _build_lamp() -> ArrayMesh:
 		fixture.set_shader_parameter(key, params[key])
 	mesh.surface_set_material(0, fixture)
 	return mesh
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)

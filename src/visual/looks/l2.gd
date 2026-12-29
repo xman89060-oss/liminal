@@ -6,6 +6,14 @@ const L2_SHADER: Shader = preload("res://src/visual/looks/l2.gdshader")
 ## 與 l2.gdshader 的常數一致
 enum Kind { WALL, FLOOR, CEILING, PIPE, PAINT }
 
+## Kind -> relief.gdshaderinc 的參數。管線與漆面沒有方向固定的貼圖坡度。
+const FEEL: Dictionary = {
+	Kind.WALL: {"relief_strength": 1.6, "detail_strength": 0.24},
+	Kind.FLOOR: {"relief_strength": 2.0, "detail_strength": 0.35},
+	Kind.CEILING: {"relief_strength": 1.5, "detail_strength": 0.2},
+	Kind.PIPE: {"detail_strength": 0.22, "object_light": 1.0},
+	Kind.PAINT: {"detail_strength": 0.14, "object_light": 1.0},
+}
 ## theme 沒寫 dead_lamp_rate 時的壞燈比例
 const DEAD_LAMPS: float = 0.12
 ## 貼圖名稱 -> 一次重複涵蓋的公尺數
@@ -15,6 +23,11 @@ const LENS: Vector2 = Vector2(0.52, 0.18)
 const CAGE_DEPTH: float = 0.09
 
 static var _textures: Dictionary = {}
+
+
+## 這個世界用自己的 shader，參數在 FEEL。
+func _relief(_surface: String) -> Dictionary:
+	return {}
 
 
 func environment(zone: Dictionary) -> Environment:
@@ -48,7 +61,7 @@ func _build_material(surface: String) -> Material:
 		"trim":
 			return _l2_material(Kind.PIPE, "metal", wall.lerp(Color(0.3, 0.2, 0.15), 0.65), 0.65, 18.0)
 		"prop":
-			return _l2_material(Kind.PAINT, "metal", floor_color.lerp(Color(0.3, 0.36, 0.3), 0.65), 0.3, 28.0)
+			return _l2_material(Kind.PAINT, "metal", floor_color.lerp(Color(0.3, 0.36, 0.3), 0.65), 0.5, 40.0)
 	return super(surface)
 
 
@@ -72,7 +85,9 @@ func _l2_material(kind: Kind, pattern: String, color: Color, gloss: float, gloss
 		"fill_light": 0.4,
 		# 暗處偏冷，和琥珀色的燈拉開反差
 		"shadow_tint": Color(0.74, 0.86, 0.9),
+		"detail_map": LookTextures.detail(),
 	}
+	params.merge(FEEL[kind])
 	for key: String in params:
 		result.set_shader_parameter(key, params[key])
 	return result

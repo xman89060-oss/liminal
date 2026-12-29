@@ -3,6 +3,7 @@ render_mode diffuse_lambert, specular_disabled;
 // 用世界座標投影貼圖，牆、地、天花板網格不需要 UV。
 // 燈光、污漬、鏡頭效果預設關閉，由各世界的 looks 檔開啟。
 #include "res://src/visual/lamps.gdshaderinc"
+#include "res://src/visual/relief.gdshaderinc"
 
 // 貼圖存「明暗倍率 / 1.5」（look_textures.gd 的 RANGE）。
 // Compatibility 渲染器讓自訂 shader 直接以 sRGB 值運算，所以乘回 1.5 即可。
@@ -52,64 +53,105 @@ void vertex() {
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
-// x = 四盞最近頂燈的漫射光總量，y = 地面反光
-vec2 lamp_light(vec3 p, vec3 n, vec3 view, float height, float time) {
+// x = 四盞最近頂燈的漫射光總量，y = 地面積水的反光，z = 一般的反光。
+// bumped 是加上凹凸後的法線；toward 傳回光主要的來向。
+vec3 lamp_light(vec3 p, vec3 n, vec3 bumped, vec3 view, float height, float time, out vec3 toward) {
 	float s = lamp_spacing;
 	float spread = s * s * 0.2;
-	// 牆面只取正面那一側的燈
-	vec2 base = floor((p.xz + n.xz * s * 0.5) / s - 0.5);
-	vec2 result = vec2(0.0);
+	bool rounded = object_light > 0.5;
+	// 牆面只取正面那一側的燈；圓面用這個偏移會換組換出接縫，所以不偏
+	vec2 base = floor((p.xz + (rounded ? vec2(0.0) : n.xz * s * 0.5)) / s - 0.5);
+	vec3 result = vec3(0.0);
+	toward = vec3(0.0);
 	for (int i = 0; i < 4; i++) {
 		vec2 cell = base + vec2(float(i % 2), float(i / 2));
 		vec2 d = (cell + 0.5) * s - p.xz;
 		// 視窗函數讓燈在換組時貢獻剛好為零，不會出現接縫
 		vec2 window = max(vec2(0.0), 1.0 - d * d / (s * s));
 		window *= window;
+		vec3 to_lamp = normalize(vec3(d.x, max(height - p.y, 0.1), d.y));
 		float amount;
 		float glint = 0.0;
-		if (n.y > 0.5) {
-			vec3 to_lamp = normalize(vec3(d.x, max(height - p.y, 0.1), d.y));
-			amount = exp(-dot(d, d) / spread) * (0.4 + 0.6 * to_lamp.y) * window.x * window.y;
-			glint = pow(max(normalize(to_lamp + view).y, 0.0), 60.0) * window.x * window.y;
+		float reach = window.x * window.y;
+		if (rounded) {
+			amount = 1.6 * exp(-dot(d, d) / spread) * (0.35 + 0.65 * max(dot(n, to_lamp) * 0.8 + 0.2, 0.0)) * (window.x + window.y - reach);
+		} else if (n.y > 0.5) {
+			amount = exp(-dot(d, d) / spread) * (0.4 + 0.6 * to_lamp.y) * reach;
+			glint = pow(max(normalize(to_lamp + view).y, 0.0), 60.0) * reach;
 		} else if (n.y < -0.5) {
 			// 天花板只有燈框周圍的光暈與反射光
-			amount = (exp(-dot(d, d) / 1.1) * 0.7 + exp(-dot(d, d) / spread) * 0.55) * window.x * window.y;
+			amount = (exp(-dot(d, d) / 1.1) * 0.7 + exp(-dot(d, d) / spread) * 0.55) * reach;
+			to_lamp = normalize(vec3(d.x, -0.4, d.y));
 		} else {
 			float front = dot(d, n.xz);
 			vec2 along = d - n.xz * front;
 			float rise = height - p.y;
 			float facing = front / max(length(vec3(front, rise, length(along))), 0.1);
-			amount = exp(-dot(along, along) / spread) * (abs(n.x) > 0.5 ? window.y : window.x);
-			amount *= step(0.0, front) * step(front, s) / (1.0 + 0.06 * front * front);
+			reach = (abs(n.x) > 0.5 ? window.y : window.x) * step(0.0, front) * step(front, s);
+			amount = exp(-dot(along, along) / spread) * reach;
+			amount *= 1.0 / (1.0 + 0.06 * front * front);
 			amount *= (0.6 + 0.8 * max(facing, 0.0)) / (1.0 + 0.12 * rise * rise);
 		}
 		if (amount + glint > 0.001) {
 			float power = lamp_power(cell, lamp_off_rate, lamp_flicker_rate, time);
-			result += vec2(amount, glint) * power;
+			float spec = 0.0;
+			if (specular_amount > 0.0) {
+				spec = pow(max(dot(bumped, normalize(to_lamp + view)), 0.0), specular_power) * reach;
+			}
+			result += vec3(amount, glint, spec) * power;
+			toward += to_lamp * amount * power;
 		}
 	}
 	return result;
+}
+
+// 圓面上依法線混合三個方向的投影，貼圖才不會在 45 度處接不起來
+float blend_grime(vec3 p, vec3 weight, float scale) {
+	return dot(weight, vec3(
+		texture(grime_map, p.zy / scale).r,
+		texture(grime_map, p.xz / scale).r,
+		texture(grime_map, p.xy / scale).r));
 }
 
 void fragment() {
 	vec3 facing = abs(world_normal);
 	bool is_wall = facing.y <= 0.5;
 	vec2 plane = vec2(world_position.x, -world_position.y);
-	float shade = 0.94;
 	if (!is_wall) {
 		plane = world_position.xz;
-		shade = 1.0;
 	} else if (facing.x > 0.5) {
 		plane = vec2(world_position.z, -world_position.y);
-		shade = 0.82;
 	}
-	vec3 color = texture(albedo_texture, plane / tile_meters).rgb * tint * SHADE_GAIN;
+	// 東西向的面 0.82、南北向 0.94、水平 1.0，斜面介於其間
+	float shade = dot(facing * facing, vec3(0.82, 1.0, 0.94));
+	bool rounded = object_light > 0.5;
+	vec3 texel = texture(albedo_texture, plane / tile_meters).rgb;
+	vec3 weight = facing * facing * facing * facing;
+	weight /= weight.x + weight.y + weight.z;
+	if (rounded && max(facing.x, max(facing.y, facing.z)) < 0.99) {
+		texel = texture(albedo_texture, vec2(world_position.z, -world_position.y) / tile_meters).rgb * weight.x
+			+ texture(albedo_texture, world_position.xz / tile_meters).rgb * weight.y
+			+ texture(albedo_texture, vec2(world_position.x, -world_position.y) / tile_meters).rgb * weight.z;
+	}
+	vec3 color = texel * tint * SHADE_GAIN;
+
+	// 凹凸
+	vec2 slope = vec2(0.0);
+	if (relief_strength > 0.0 && !rounded) {
+		float here = dot(texel, vec3(0.333));
+		vec2 uv = plane / tile_meters;
+		slope = vec2(
+			dot(texture(albedo_texture, uv + vec2(RELIEF_STEP, 0.0)).rgb, vec3(0.333)) - here,
+			dot(texture(albedo_texture, uv + vec2(0.0, RELIEF_STEP)).rgb, vec3(0.333)) - here) * relief_strength;
+	}
+	slope += (texture(detail_map, plane / DETAIL_METERS).rg * 2.0 - 1.0) * detail_strength;
+	vec3 bumped = bump_normal(world_normal, slope);
 
 	// 接觸陰影與天花板高度
 	float height = lamp_height;
 	float occlusion = 1.0;
 	if (occlusion_size > 0.0) {
-		vec2 offset = is_wall ? world_normal.xz * 0.5 : vec2(0.0);
+		vec2 offset = is_wall || rounded ? world_normal.xz * 0.5 : vec2(0.0);
 		vec2 map_uv = (local_position.xz + offset) / occlusion_size;
 		vec2 sharp = textureLod(occlusion_map, map_uv, 0.0).rg;
 		float solid = 0.5 * (sharp.r + textureLod(occlusion_map, map_uv, 1.0).r);
@@ -118,27 +160,32 @@ void fragment() {
 		if (ceiling > 0.5) {
 			height = ceiling;
 		}
-		if (is_wall) {
+		if (is_wall && !rounded) {
 			occlusion *= 1.0 - foot_shade * 0.8 * (1.0 - smoothstep(0.0, 0.45, height - world_position.y));
 		}
 	}
-	if (is_wall) {
+	if (is_wall || rounded) {
 		occlusion *= 1.0 - foot_shade * (1.0 - smoothstep(0.0, 0.6, abs(world_position.y)));
 	}
 
 	// 污漬、水痕、潮濕
 	float wet = 0.0;
+	// 打散污漬的邊緣，免得像貼上去的色塊
+	float ragged = 0.0;
 	if (grime_strength > 0.0) {
-		if (!is_wall && world_normal.y > 0.0) {
-			float blotch = texture(grime_map, world_position.xz / 11.0).r;
+		ragged = texture(grime_map, (plane + vec2(world_position.y * 0.3)) / 0.8).r - 0.5;
+		if (rounded) {
+			color *= 1.0 - grime_strength * 0.35 * smoothstep(0.35, 0.75, blend_grime(world_position, weight, 1.3) + ragged * 0.25);
+		} else if (!is_wall && world_normal.y > 0.0) {
+			float blotch = texture(grime_map, world_position.xz / 11.0).r + ragged * 0.06;
 			wet = smoothstep(0.58, 0.76, blotch);
 			color *= 1.0 - grime_strength * (0.28 * wet + 0.14 * smoothstep(0.35, 0.65, texture(grime_map, world_position.zx / 3.7).r));
 		} else if (!is_wall) {
 			vec2 tile = floor(world_position.xz / (tile_meters * 0.5));
 			color *= 0.93 + 0.12 * hash12(tile);
-			float blotch = texture(grime_map, world_position.xz / 7.3).r;
-			float stain = smoothstep(0.73, 0.77, blotch);
-			float rim = stain * (1.0 - smoothstep(0.77, 0.8, blotch));
+			float blotch = texture(grime_map, world_position.xz / 7.3).r + ragged * 0.07;
+			float stain = smoothstep(0.71, 0.79, blotch) * (0.75 + ragged);
+			float rim = stain * (1.0 - smoothstep(0.77, 0.83, blotch));
 			color *= mix(vec3(1.0), vec3(0.8, 0.7, 0.5), grime_strength * (0.35 * stain + 0.45 * rim));
 		} else {
 			vec2 side = vec2(plane.x, world_position.y);
@@ -154,10 +201,14 @@ void fragment() {
 	// 頂燈
 	if (lamp_strength > 0.0) {
 		vec3 view = normalize(CAMERA_POSITION_WORLD - world_position);
-		vec2 lit = lamp_light(world_position, world_normal, view, height, TIME);
+		vec3 toward;
+		vec3 lit = lamp_light(world_position, world_normal, bumped, view, height, TIME, toward);
 		float amount = lamp_strength * lit.x;
 		color *= mix(shadow_tint, lamp_color, clamp(amount, 0.0, 1.0)) * (fill_light + amount);
+		color *= relief_shade(world_normal, bumped, toward);
 		color += lamp_color * (sheen * wet * lit.y);
+		float polished = mix(1.0, 0.25 + 1.5 * smoothstep(0.35, 0.7, texture(grime_map, (plane + 3.1) / 2.3).r), specular_variation);
+		color += lamp_color * (specular_amount * polished * lit.z);
 		shade = mix(1.0, shade, 0.6);
 	}
 	color *= shade * occlusion;

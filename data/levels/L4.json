@@ -3,7 +3,7 @@
   "name": "旅館",
   "cell_size": 3,
   "height": 2.6,
-  "theme": {"wall": "#8d4a3f", "floor": "#6d2f33", "ceiling": "#cdb996", "light": "#ffcf8a", "light_energy": 0.8, "flicker_rate": 0.02, "fog_density": 0.015, "hum_db": -32, "hum_hz": 60, "air_db": -34, "step_db": -13, "step_hardness": 0.0},
+  "theme": {"wall": "#8d4a3f", "floor": "#6d2f33", "ceiling": "#cdb996", "light": "#ffcf8a", "light_energy": 0.8, "flicker_rate": 0.02, "fog_density": 0.073, "hum_db": -32, "hum_hz": 60, "air_db": -34, "step_db": -13, "step_hardness": 0.0},
   "border_openings": [3, 5],
   "border_type": "open",
   "loop_rate": 0.12,

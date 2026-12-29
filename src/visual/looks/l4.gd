@@ -21,6 +21,15 @@ const LAMP_RIM_RADIUS: float = 0.25
 static var _surface_shader: Shader
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"relief_strength": 0.7, "detail_strength": 0.12, "specular_amount": 0.12, "specular_power": 12.0},
+	"floor": {"relief_strength": 1.2, "detail_strength": 0.55, "specular_amount": 0.0},
+	"ceiling": {"relief_strength": 1.0, "detail_strength": 0.06},
+	"trim": {"specular_amount": 0.35},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
@@ -158,3 +167,7 @@ static func surface_shader() -> Shader:
 		_surface_shader = Shader.new()
 		_surface_shader.code = code
 	return _surface_shader
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)
