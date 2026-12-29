@@ -96,6 +96,8 @@ func test_lamp_lighting_is_an_l0_feature() -> String:
 	var lamp: ShaderMaterial = look.lamp_mesh().surface_get_material(0)
 	if lamp.get_shader_parameter("lamp_off_rate") != rate or lamp.get_shader_parameter("lamp_spacing") != 4.0:
 		return "燈面與受光面的壞燈設定不一致"
-	if (_look("L1").material("wall") as ShaderMaterial).get_shader_parameter("lamp_strength") != null:
-		return "其他世界不應開啟燈光"
+	var plain: Dictionary = LevelData.level("L1")
+	plain["id"] = "no_such_look"
+	if (LevelLook.create(plain).material("wall") as ShaderMaterial).get_shader_parameter("lamp_strength") != null:
+		return "沒有專屬檔案的世界不應開啟燈光"
 	return ""
