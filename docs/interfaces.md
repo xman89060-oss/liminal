@@ -16,7 +16,7 @@
 | 外觀 | `src/visual/level_look.gd` `LevelLook` | `static create(level: Dictionary) -> LevelLook`；`material(surface: String) -> Material`（同名回傳同一實例）；`environment(zone: Dictionary) -> Environment`；`lamp_mesh() -> Mesh` |
 | 房間 | `src/build3d/room_builder.gd` `RoomBuilder` | `static build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D`（整個 chunk 的牆、地、頂、碰撞）；`static lamps(plan, level) -> PackedVector3Array` |
 | 裝飾 | 見下表 | 一律 `static build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D`，沒有內容時回傳 `null` |
-| 玩家 | `src/player/player.tscn` `Player` | `peer_id: int = 1`；`water_depth: float`；`set_input_enabled(on: bool)`；signal `stepped(surface: String)`；加入群組 `players` |
+| 玩家 | `src/player/player.tscn` `Player` | `peer_id: int = 1`；`water_depth: float`；`look_sensitivity: float = 1.0`（滑鼠與觸控轉視角的倍率）；`set_input_enabled(on: bool)`；signal `stepped(surface: String)`；加入群組 `players` |
 | 串流 | `src/stream/chunk_streamer.gd` `ChunkStreamer`（Node3D） | `setup(world_seed: int, level_id: String)`；`set_viewers(positions: Dictionary)`（peer_id -> Vector3）；`is_ready_at(position: Vector3) -> bool`；signal `chunk_ready(coord: Vector2i)` |
 | 聲音 | `src/audio/ambient_audio.gd` `AmbientAudio`（Node） | `play_level(level: Dictionary)`；`footstep(surface: String)` |
 | 狀態 | `src/state/world_state.gd` `WorldState`（RefCounted） | `set_value(key: String, value: Variant)`；`get_value(key: String, fallback: Variant = null) -> Variant`；`to_dict()`；`from_dict(data: Dictionary)`；signal `changed(key: String, value: Variant)`；key 格式 `L0/x/z/名稱` |

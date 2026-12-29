@@ -6,15 +6,7 @@
 ## M0 地圖設計（完成）
 
 ## M1 走進第一個房間
-| 任務 | 內容 | 範圍 | 依賴 |
-|---|---|---|---|
-| M1-A ★ | 玩家：移動、視角、碰撞；鍵鼠與觸控 | `src/player/`、`project.godot` 的 input | |
-| M1-B ★ | 整個 chunk 的牆、地板、天花板、開口與碰撞 | `src/build3d/` | |
-| M1-C ★ | `LevelLook`：程序材質、燈具、霧；先完成 L0，其他世界用 theme 顏色即可 | `src/visual/` | |
-| M1-D | 程式合成的環境聲與腳步聲 | `src/audio/` | |
-| M1-E ★ | `WorldState` 與存檔 | `src/state/` | |
-| M1-F | 主選單、種子輸入、暫停、設定（介面用英文，避免字型問題） | `src/ui/`（不改 `map_viewer`） | |
-| M1-X ★ | **整合**：在單一 L0 chunk 走動，設為主場景 | `src/game/`、`project.godot` | A B C D F |
+M1-A～F 與整合 M1-X 已合併（單一 L0 chunk 可走動，主場景 `src/game/game.tscn`）。
 
 **驗收（使用者）**：用手機瀏覽器走動，不穿牆，看起來像後室。
 
