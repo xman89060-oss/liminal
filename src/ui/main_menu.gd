@@ -4,11 +4,10 @@ extends Control
 
 signal start_requested(world_seed: int, resume: bool)
 
-const SAVE_SCRIPT: String = "res://src/state/save_game.gd"
 const MAX_SEED: int = 999999999
 
 ## 回傳存檔內容（空字典＝沒有存檔）。測試與示範可換掉。
-var save_reader: Callable = _read_save
+var save_reader: Callable = SaveGame.read
 
 var seed_pad: SeedPad
 var settings_panel: SettingsPanel
@@ -67,13 +66,6 @@ static func seed_from(text: String) -> int:
 	if text.is_empty():
 		return randi_range(1, MAX_SEED)
 	return text.to_int()
-
-
-static func _read_save() -> Dictionary:
-	# 存檔模組是另一個任務，尚未合併時視為沒有存檔
-	if not ResourceLoader.exists(SAVE_SCRIPT):
-		return {}
-	return (load(SAVE_SCRIPT) as GDScript).call("read")
 
 
 func _on_start() -> void:

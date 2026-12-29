@@ -49,6 +49,20 @@ func test_continue_only_with_save() -> String:
 	return "" if got == [[77, true]] else "得到 %s" % str(got)
 
 
+## 不換掉 save_reader，確認預設真的讀得到 SaveGame 寫的檔。
+func test_default_reader_reads_save_game() -> String:
+	var original: String = SaveGame.path
+	SaveGame.path = "user://test_ui_save.dat"
+	SaveGame.write({"world_seed": 9})
+	var menu: MainMenu = MENU.instantiate()
+	menu.refresh()
+	var shown: bool = menu.continue_button.visible
+	menu.free()
+	DirAccess.remove_absolute(SaveGame.path)
+	SaveGame.path = original
+	return "" if shown else "有存檔卻沒有 Continue"
+
+
 func test_settings_round_trip_and_clamp() -> String:
 	var settings: UserSettings = UserSettings.new()
 	settings.volume = 0.25
