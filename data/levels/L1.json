@@ -3,7 +3,7 @@
   "name": "混凝土庫",
   "cell_size": 5,
   "height": 3.2,
-  "theme": {"wall": "#8b8b86", "floor": "#6f706d", "ceiling": "#7d7d79", "light": "#dfe8ee", "light_energy": 0.8, "flicker_rate": 0.03, "fog_density": 0.012, "hum_db": -26},
+  "theme": {"wall": "#8b8b86", "floor": "#6f706d", "ceiling": "#7d7d79", "light": "#dfe8ee", "light_energy": 0.8, "flicker_rate": 0.03, "fog_density": 0.012, "hum_db": -24, "hum_hz": 60, "air_db": -20, "step_db": -5, "step_hardness": 0.7},
   "border_openings": [9, 13],
   "border_type": "wide",
   "loop_rate": 0.88,
