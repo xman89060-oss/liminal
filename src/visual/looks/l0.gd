@@ -2,6 +2,14 @@ extends LevelLook
 ## L0 黃廳：褪色壁紙、潮濕地毯、泛黃礦纖天花板；日光燈的光斑、壞燈造成的暗處、底片感。
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"relief_strength": 1.2, "detail_strength": 0.3, "specular_amount": 0.04},
+	"floor": {"relief_strength": 2.6, "detail_strength": 0.55, "specular_amount": 0.0},
+	"ceiling": {"relief_strength": 1.8},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
@@ -48,3 +56,7 @@ func _build_lamp() -> ArrayMesh:
 	lamp.set_shader_parameter("lamp_off_rate", float(_theme.get("dead_lamp_rate", 0.0)))
 	lamp.set_shader_parameter("intensity", 1.7)
 	return mesh
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)

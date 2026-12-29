@@ -101,3 +101,30 @@ func test_lamp_lighting_is_an_l0_feature() -> String:
 	if (LevelLook.create(plain).material("wall") as ShaderMaterial).get_shader_parameter("lamp_strength") != null:
 		return "沒有專屬檔案的世界不應開啟燈光"
 	return ""
+
+
+## 霧要在鏡頭裁切前蓋滿遠景，但不能近到看不清所在的房間。
+func test_fog_hides_the_distance_before_the_camera_does() -> String:
+	for id: String in LevelData.ids():
+		var env: Environment = _look(id).environment({"light": 1.0})
+		if env.fog_mode != Environment.FOG_MODE_DEPTH:
+			return "%s 應使用距離霧" % id
+		if env.fog_depth_end > GameWorld.view_distance(LevelData.level(id)):
+			return "%s 霧蓋滿前就被鏡頭裁掉" % id
+		if env.fog_depth_end < 20.0 or env.fog_depth_end > 50.0 or env.fog_depth_begin < 2.0:
+			return "%s 能見距離不合理：%.1f～%.1f" % [id, env.fog_depth_begin, env.fog_depth_end]
+	return ""
+
+
+## 家具與管線依法線連續打光；牆、地、天花板用平面的打光。
+func test_only_props_use_object_lighting() -> String:
+	for id: String in LevelData.ids():
+		var look: LevelLook = _look(id)
+		for surface: String in ["wall", "floor", "ceiling", "pillar", "prop", "trim"]:
+			var material: ShaderMaterial = look.material(surface)
+			if material.get_shader_parameter("detail_map") != LookTextures.detail():
+				return "%s %s 沒有細節法線圖" % [id, surface]
+			var rounded: bool = material.get_shader_parameter("object_light") == 1.0
+			if rounded != (surface in ["prop", "trim"]):
+				return "%s %s 的 object_light 不對" % [id, surface]
+	return ""

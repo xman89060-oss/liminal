@@ -16,6 +16,14 @@ const GRAPHITE: Color = Color(0.16, 0.17, 0.19)
 static var _textures: Dictionary = {}
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"relief_strength": 1.4, "detail_strength": 0.18},
+	"floor": {"relief_strength": 2.2, "detail_strength": 0.55, "specular_amount": 0.0},
+	"ceiling": {"relief_strength": 1.6},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
@@ -220,3 +228,7 @@ static func _ceiling_tile(x: int, y: int) -> float:
 	if lx >= half - 2 or ly >= half - 2:
 		return 0.85
 	return 1.0
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)

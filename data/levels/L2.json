@@ -3,7 +3,7 @@
   "name": "管線層",
   "cell_size": 2.5,
   "height": 2.4,
-  "theme": {"wall": "#6b5a4c", "floor": "#4f4740", "ceiling": "#5b4f46", "light": "#ffb46b", "light_energy": 0.7, "flicker_rate": 0.1, "fog_density": 0.045, "hum_db": -10, "hum_hz": 45, "air_db": -22, "step_db": -8, "step_hardness": 0.6},
+  "theme": {"wall": "#6b5a4c", "floor": "#4f4740", "ceiling": "#5b4f46", "light": "#ffb46b", "light_energy": 0.7, "flicker_rate": 0.1, "fog_density": 0.085, "hum_db": -10, "hum_hz": 45, "air_db": -22, "step_db": -8, "step_hardness": 0.6},
   "border_openings": [2, 4],
   "border_type": "open",
   "loop_rate": 0.15,
