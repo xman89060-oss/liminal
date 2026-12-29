@@ -8,10 +8,14 @@ const PropBatch: GDScript = preload("res://src/props/prop_batch.gd")
 const PropFurniture: GDScript = preload("res://src/props/prop_furniture.gd")
 const PropRows: GDScript = preload("res://src/props/prop_rows.gd")
 const PropFixtures: GDScript = preload("res://src/props/prop_fixtures.gd")
+const PropPlumbing: GDScript = preload("res://src/props/prop_plumbing.gd")
 
 ## 家具與牆（房間外緣）、與房內相鄰格子邊界的最小距離
 const WALL_MARGIN: float = 0.8
 const INNER_MARGIN: float = 0.4
+
+## 一個 chunk 的家具三角形上限（chunk 總預算 3 萬，牆、地、頂最多約用 1 萬）
+const DETAIL_LIMIT: int = 19500
 
 ## `blocks`：id 關鍵字 -> [樣式, 占地（寬, 深）公尺]。沒對到的用一桌一椅。
 const BLOCK_STYLES: Array = [
@@ -50,28 +54,64 @@ static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D
 
 
 ## 只算幾何與碰撞盒，不建立節點。
+## 細緻畫法不超過三角形預算時才用：先量出每間房省料畫法的底價，剩下的額度再逐間升級，
+## 有家具的房間優先，填空的房間（多半只有管線）最後。
 static func collect(plan: ChunkPlan, level: Dictionary) -> PropBatch:
-	var batch: PropBatch = PropBatch.new()
+	var plain: PropBatch = PropBatch.new()
+	plain.fine = false
+	plain.counting = true
+	var costs: PackedInt32Array = PackedInt32Array()
 	for index: int in plan.rooms.size():
-		var room: ChunkPlan.PlacedRoom = plan.rooms[index]
-		if index == plan.passage_room or room.has_tag("passage"):
+		var before: int = plain.triangle_count()
+		_furnish(plain, plan, index, level)
+		costs.append(plain.triangle_count() - before)
+	var spare: int = DETAIL_LIMIT - plain.triangle_count()
+	var order: Array = range(plan.rooms.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var late_a: bool = plan.rooms[a].has_tag("filler")
+		var late_b: bool = plan.rooms[b].has_tag("filler")
+		return a < b if late_a == late_b else late_b)
+	var batch: PropBatch = PropBatch.new()
+	# 房間 id -> 上次放不下時多花的三角形；同樣的房間不必再試
+	var too_big: Dictionary = {}
+	for index: int in order:
+		var id: String = plan.rooms[index].template.get("id", "")
+		var mark: Dictionary = batch.mark()
+		var before: int = batch.triangle_count()
+		batch.fine = spare > 0 and too_big.get(id, 0) <= spare
+		_furnish(batch, plan, index, level)
+		if not batch.fine:
 			continue
-		var id: String = room.template.get("id", "")
-		var random: RandomNumberGenerator = MapRandom.rng([room.seed, "props"])
-		match room.template.get("layout", "empty"):
-			"blocks":
-				_blocks(batch, room, level, id)
-			"aisles":
-				_aisles(batch, room, level, id, random)
-		if "one_desk" in id:
-			_one_desk(batch, room, level)
-		# 線索房間的牆要留給牆上的字
-		if index != plan.clue_room:
-			_wall_fixtures(batch, plan, room, level, id, random)
-		if level.get("id", "") == "L2" and not "silent" in id:
-			var crossing: bool = "junction" in id or "valve" in id
-			PropFixtures.pipes(batch, room, level["cell_size"], level["height"], crossing, random)
+		var extra: int = batch.triangle_count() - before - costs[index]
+		if extra <= spare:
+			spare -= extra
+			continue
+		too_big[id] = extra
+		batch.rewind(mark)
+		batch.fine = false
+		_furnish(batch, plan, index, level)
 	return batch
+
+
+static func _furnish(batch: PropBatch, plan: ChunkPlan, index: int, level: Dictionary) -> void:
+	var room: ChunkPlan.PlacedRoom = plan.rooms[index]
+	if index == plan.passage_room or room.has_tag("passage"):
+		return
+	var id: String = room.template.get("id", "")
+	var random: RandomNumberGenerator = MapRandom.rng([room.seed, "props"])
+	match room.template.get("layout", "empty"):
+		"blocks":
+			_blocks(batch, room, level, id)
+		"aisles":
+			_aisles(batch, room, level, id, random)
+	if "one_desk" in id:
+		_one_desk(batch, room, level)
+	# 線索房間的牆要留給牆上的字
+	if index != plan.clue_room:
+		_wall_fixtures(batch, plan, room, level, id, random)
+	if level.get("id", "") == "L2" and not "silent" in id:
+		var crossing: bool = "junction" in id or "valve" in id
+		PropPlumbing.pipes(batch, room, level["cell_size"], level["height"], crossing, random)
 
 
 static func _blocks(batch: PropBatch, room: ChunkPlan.PlacedRoom, level: Dictionary, id: String) -> void:
@@ -183,7 +223,7 @@ static func _valve(batch: PropBatch, runs: Array[Dictionary], ceiling: float) ->
 			best = run
 	batch.place(best["origin"], best["facing"])
 	batch.push(Vector3(maxf(0.0, best["length"] * 0.5 - 0.22), 0, 0))
-	_solid_on_wall(batch, 0.44, PropFixtures.valve(batch, ceiling))
+	_solid_on_wall(batch, 0.44, PropPlumbing.valve(batch, ceiling))
 
 
 static func _solid_on_wall(batch: PropBatch, length: float, made: Dictionary) -> void:

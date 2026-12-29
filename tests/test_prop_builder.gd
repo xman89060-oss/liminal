@@ -151,6 +151,15 @@ func test_faces_point_outward() -> String:
 	batch.plate(Vector3(0, 1, 0), Vector2(0.4, 0.2), -1)
 	batch.pipe(Vector3(-1, 1, 0), Vector3(1, 1, 0), 0.3, 6, "prop", true)
 	batch.pipe(Vector3(0, 0, 0), Vector3(0, 1, 0), 0.3, 6)
+	# 上緣倒角、整圈圓角（在視線上方與下方）、旋轉體與布簾
+	batch.soft(Vector3(1, 0.5, 0), Vector3(0.8, 0.05, 0.5))
+	batch.soft(Vector3(1, 0.8, 1), Vector3(0.6, 0.3, 0.5), "prop", 0.06)
+	batch.soft(Vector3(1, 2.4, 1), Vector3(0.6, 0.3, 0.5), "prop", 0.06)
+	batch.ring(Vector3(0, 1, 2), Vector3.RIGHT, 0.2, 0.05, 0.1, 8)
+	batch.torus(Vector3(0, 1, 3), Vector3.BACK, 0.2, 0.03, 10, 5)
+	batch.lathe(Vector3(2, 0, 0), PackedVector2Array([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.1, 0.4), Vector2(0, 0.5)]), 8)
+	batch.pleats(Vector3(0, 1, 4), Vector2(1.0, 1.6))
+	batch.drape(Vector3(3, 0, 3), 0.5, 0.75)
 	for surface: PropBatch.Surface in batch.surfaces.values():
 		for i: int in range(0, surface.indices.size(), 3):
 			var a: Vector3 = surface.vertices[surface.indices[i]]
@@ -159,6 +168,12 @@ func test_faces_point_outward() -> String:
 			# Godot 的正面為順時針
 			if (c - a).cross(b - a).dot(surface.normals[surface.indices[i]]) <= 0.0:
 				return "第 %d 個三角形朝內" % (i / 3)
+		for normal: Vector3 in surface.normals:
+			if not normal.is_normalized():
+				return "法線長度不是 1：%s" % normal
+	batch = PropBatch.new()
+	batch.solid(Vector3.ZERO, Vector3.ONE)
+	batch.solids.clear()
 	batch.place(Vector3.ZERO, 1)
 	batch.solid(Vector3(0, 0.5, -1), Vector3(2, 1, 1))
 	if not batch.solids[0].get_center().is_equal_approx(Vector3(1, 0.5, 0)) or not batch.solids[0].size.is_equal_approx(Vector3(1, 1, 2)):
@@ -190,6 +205,56 @@ func test_build_returns_nodes_or_null() -> String:
 	if problem.is_empty() and (meshes == 0 or meshes > 2 or shapes == 0):
 		problem = "網格 %d 個、碰撞盒 %d 個" % [meshes, shapes]
 	return problem
+
+
+## 碰撞不可隨畫法改變，否則開口的保證只在其中一種畫法成立。
+func test_plain_and_fine_share_collision() -> String:
+	for entry: Array in _furnished_rooms():
+		var level: Dictionary = LevelData.level(entry[0])
+		var plan: ChunkPlan = _single(entry[0], entry[1])
+		var fine: PropBatch = PropBatch.new()
+		var plain: PropBatch = PropBatch.new()
+		plain.fine = false
+		PropBuilder._furnish(fine, plan, 0, level)
+		PropBuilder._furnish(plain, plan, 0, level)
+		if fine.solids != plain.solids:
+			return "%s 兩種畫法的碰撞盒不同" % entry[1]
+		if plain.triangle_count() > fine.triangle_count():
+			return "%s 省料畫法反而比較多三角形" % entry[1]
+	return ""
+
+
+## 擠滿鍋爐房的 chunk：超過額度的房間改用省料畫法，其餘仍是細緻的。
+func test_dense_chunk_stays_in_budget() -> String:
+	var level: Dictionary = LevelData.level("L2")
+	var plan: ChunkPlan = ChunkPlan.new()
+	var template: Dictionary = _single("L2", "L2_boiler_rows").rooms[0].template
+	for i: int in 9:
+		var room: ChunkPlan.PlacedRoom = ChunkPlan.PlacedRoom.new()
+		room.template = template
+		room.seed = i
+		room.rect = Rect2i(Vector2i(i % 3, i / 3) * 5, Vector2i(int(template["footprint"][0]), int(template["footprint"][1])))
+		plan.rooms.append(room)
+	var fine: PropBatch = PropBatch.new()
+	var plain: PropBatch = PropBatch.new()
+	plain.fine = false
+	for i: int in plan.rooms.size():
+		PropBuilder._furnish(fine, plan, i, level)
+		PropBuilder._furnish(plain, plan, i, level)
+	if fine.triangle_count() <= PropBuilder.DETAIL_LIMIT:
+		return "測試用的 chunk 不夠擠：%d" % fine.triangle_count()
+	var mixed: PropBatch = PropBuilder.collect(plan, level)
+	if mixed.triangle_count() > PropBuilder.DETAIL_LIMIT or mixed.triangle_count() <= plain.triangle_count():
+		return "三角形 %d（省料 %d）" % [mixed.triangle_count(), plain.triangle_count()]
+	if mixed.solids.size() != plain.solids.size():
+		return "改畫法時碰撞盒被多算或漏掉：%d／%d" % [mixed.solids.size(), plain.solids.size()]
+	for surface: PropBatch.Surface in mixed.surfaces.values():
+		if surface.vertices.size() != surface.normals.size():
+			return "頂點與法線數量不同"
+		for index: int in surface.indices:
+			if index >= surface.vertices.size():
+				return "退回後索引超出範圍"
+	return ""
 
 
 ## 門牌與線索畫在牆上，靠牆的櫃架不可擋住。
