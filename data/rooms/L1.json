@@ -10,7 +10,7 @@
 {"id":"L1_lockers","footprint":[3,3],"sockets":["1,0,N","2,1,E","1,2,S","0,1,W"],"weight":6,"tags":["maze"],"layout":"partitions","params":{"density":0.7},"note":"水泥隔間倉"},
 {"id":"L1_stairwell_dead","footprint":[2,2],"sockets":["0,1,S,door"],"weight":5,"tags":["small"],"note":"樓梯通往天花板的死巷"},
 {"id":"L1_utility","footprint":[2,1],"sockets":["0,0,S,door","1,0,E,door"],"weight":8,"tags":["small"],"note":"機房"},
-{"id":"L1_flooded_hall","footprint":[8,8],"sockets":["2,0,N","5,0,N","7,2,E","7,5,E","2,7,S","5,7,S","0,2,W","0,5,W"],"weight":4,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.14},"note":"淺水覆蓋整層，倒影中多一排燈"},
+{"id":"L1_flooded_hall","footprint":[8,8],"sockets":["2,0,N","5,0,N","7,2,E","7,5,E","2,7,S","5,7,S","0,2,W","0,5,W"],"weight":4,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.14},"water":0.1,"note":"淺水覆蓋整層，倒影中多一排燈"},
 {"id":"L1_single_car","footprint":[6,6],"sockets":["2,0,N","5,3,E","3,5,S","0,2,W"],"weight":3,"tags":["landmark"],"note":"空曠中央只有一個停車格被照亮"},
 {"id":"L1_colonnade","footprint":[8,2],"sockets":["0,0,W,wide","0,1,W,wide","7,0,E,wide","7,1,E,wide","3,0,N","4,1,S"],"weight":7,"tags":["corridor"],"layout":"pillars","params":{"width":0.12},"note":"單排柱把長廳分成兩條道，隔著柱列看得到另一側"},
 {"id":"L1_shear_walls","footprint":[5,4],"sockets":["0,0,N,wide","2,0,N,wide","4,0,N,wide","4,1,E,wide","4,2,E,wide","0,3,S,wide","2,3,S,wide","4,3,S,wide","0,1,W,wide","0,2,W,wide"],"weight":8,"tags":["open"],"layout":"stubs","params":{"density":0.4},"note":"開闊地面零星立著短牆，視線走幾步就被切一次"},
