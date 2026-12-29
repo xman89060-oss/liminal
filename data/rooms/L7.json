@@ -10,5 +10,11 @@
 {"id":"L7_supply","footprint":[2,1],"sockets":["0,0,S,door"],"weight":4,"tags":["small"],"note":"空的藥品櫃"},
 {"id":"L7_red_hall","footprint":[8,2],"sockets":["7,0,E","7,1,E","0,0,W","0,1,W"],"weight":3,"tags":["corridor","landmark"],"note":"只有盡頭亮著紅燈，中途沒有任何門"},
 {"id":"L7_theatre","footprint":[5,5],"sockets":["2,0,N","4,2,E","2,4,S","0,2,W"],"weight":2,"tags":["landmark"],"height_scale":1.6,"note":"無影燈照著空無一物的地面"},
-{"id":"L7_passage","footprint":[2,2],"sockets":["0,1,S,door","1,1,S,door"],"weight":1,"tags":["passage"],"note":"病床電梯，按鈕已經按下"}
+{"id":"L7_passage","footprint":[2,2],"sockets":["0,1,S,door","1,1,S,door"],"weight":1,"tags":["passage"],"note":"病床電梯，按鈕已經按下"},
+{"id":"L7_ward_row","footprint":[6,2],"sockets":["0,0,W","0,1,W","5,0,E","5,1,E","1,0,N,door","4,0,N,door","1,1,S,door","4,1,S,door"],"weight":9,"tags":["small"],"layout":"blocks","params":{"width":0.5,"density":1.0},"note":"兩排一模一樣、簾子拉上的床位"},
+{"id":"L7_screen_hall","footprint":[6,2],"sockets":["0,0,W","0,1,W","5,0,E","5,1,E","1,0,N,door","3,0,N,door","5,0,N,door","0,1,S,door","2,1,S,door","4,1,S,door"],"weight":10,"tags":["corridor"],"layout":"stubs","params":{"density":0.9},"note":"半拉開的屏風一道接一道，要左右繞著走"},
+{"id":"L7_record_archive","footprint":[4,4],"sockets":["0,0,N,door","3,0,N,door","0,3,S,door","3,3,S,door","0,0,W,door","3,3,E,door"],"weight":6,"tags":["small"],"layout":"aisles","params":{"width":0.3},"note":"病歷櫃夾出的平行窄道"},
+{"id":"L7_linen_run","footprint":[1,4],"sockets":["0,0,N,door","0,3,S,door"],"weight":3,"tags":["small"],"note":"被單架之間的直通窄間"},
+{"id":"L7_visit_lounge","footprint":[3,3],"sockets":["1,0,N,door","2,1,E,door","1,2,S,door","0,1,W,door"],"weight":5,"tags":["open"],"layout":"blocks","params":{"width":0.3,"density":0.75},"note":"面會室的扶手椅全部面向牆壁"},
+{"id":"L7_flooded_ward","footprint":[4,3],"sockets":["1,0,N,door","3,1,E,door","2,2,S,door","0,1,W,door"],"weight":2,"tags":["landmark"],"layout":"blocks","params":{"width":0.5,"density":0.55},"water":0.25,"note":"病床泡在靜止的淺水裡"}
 ]
