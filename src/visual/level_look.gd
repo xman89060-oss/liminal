@@ -14,6 +14,8 @@ const LAMP_DROP: float = 0.01
 
 var _id: String
 var _theme: Dictionary
+var _cell: float = 4.0
+var _height: float = 2.8
 var _materials: Dictionary = {}
 var _lamp: ArrayMesh
 
@@ -24,6 +26,8 @@ static func create(level: Dictionary) -> LevelLook:
 	var look: LevelLook = load(path).new() if ResourceLoader.exists(path) else LevelLook.new()
 	look._id = id
 	look._theme = level.get("theme", {})
+	look._cell = level.get("cell_size", look._cell)
+	look._height = level.get("height", look._height)
 	return look
 
 
@@ -80,7 +84,7 @@ func _build_material(surface: String) -> Material:
 		"ceiling":
 			return _surface_material(surface, ceiling, 0.0)
 		"trim":
-			return _surface_material(surface, wall.darkened(0.45), 0.0)
+			return _surface_material(surface, _color("trim", wall.darkened(0.45)), 0.0)
 		"prop":
 			return _surface_material(surface, floor_color.lerp(ceiling, 0.35), 0.3)
 		"water":
@@ -89,20 +93,22 @@ func _build_material(surface: String) -> Material:
 			water.albedo_color = Color(floor_color.darkened(0.15), 0.55)
 			water.roughness = 0.1
 			return water
-		"wall", "pillar":
+		"wall":
 			return _surface_material(surface, wall, 0.3)
+		"pillar":
+			# 與牆完全相同，共用貼圖省下產生時間
+			return material("wall").duplicate()
 		_:
 			push_warning("LevelLook: 未知 surface %s" % surface)
 			return material("wall")
 
 
 func _surface_material(surface: String, color: Color, foot_shade: float) -> ShaderMaterial:
-	# 柱子與牆用同一種圖樣
-	var key: String = "wall" if surface == "pillar" else surface
-	var pattern: String = _pattern(key)
+	var pattern: String = _pattern(surface)
 	var result: ShaderMaterial = ShaderMaterial.new()
 	result.shader = SURFACE_SHADER
-	result.set_shader_parameter("albedo_texture", LookTextures.create(pattern, color, "%s/%s" % [_id, key]))
+	result.set_shader_parameter("albedo_texture", LookTextures.create(pattern, "%s/%s" % [_id, surface]))
+	result.set_shader_parameter("tint", color)
 	result.set_shader_parameter("tile_meters", LookTextures.TILE_METERS.get(pattern, 2.0))
 	result.set_shader_parameter("foot_shade", foot_shade)
 	return result
@@ -124,6 +130,7 @@ func _build_lamp() -> ArrayMesh:
 	lamp_material.shader = LAMP_SHADER
 	lamp_material.set_shader_parameter("light_color", _color("light", Color.WHITE))
 	lamp_material.set_shader_parameter("flicker_rate", float(_theme.get("flicker_rate", 0.0)))
+	lamp_material.set_shader_parameter("lamp_spacing", _cell)
 	mesh.surface_set_material(0, lamp_material)
 	return mesh
 

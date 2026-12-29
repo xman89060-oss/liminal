@@ -3,7 +3,7 @@
   "name": "黃廳",
   "cell_size": 4,
   "height": 2.8,
-  "theme": {"wall": "#c9b458", "floor": "#8a7a4a", "ceiling": "#d8d2b8", "light": "#fff3c4", "light_energy": 1.1, "flicker_rate": 0.06, "fog_density": 0.02, "hum_db": -18},
+  "theme": {"wall": "#b7a765", "floor": "#857352", "ceiling": "#c4bea0", "trim": "#a89c78", "light": "#fbf0c8", "light_energy": 1.0, "flicker_rate": 0.06, "dead_lamp_rate": 0.14, "baseboard": 0.09, "fog_density": 0.028, "hum_db": -16, "hum_hz": 120, "air_db": -30, "step_db": -8, "step_hardness": 0.1},
   "border_openings": [5, 8],
   "border_type": "open",
   "loop_rate": 0.35,

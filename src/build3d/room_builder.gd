@@ -4,7 +4,11 @@ extends RefCounted
 ## 回傳節點以 chunk 西北角地面為原點，由呼叫端依 plan.coord 擺放。
 ## 子節點：Mesh、Body、Lamps；呼叫端不必再擺燈具模型。
 
+const OcclusionMap: GDScript = preload("res://src/build3d/occlusion_map.gd")
+
 const WORLD_LAYER: int = 1
+## 踢腳板凸出牆面的距離
+const BASEBOARD_OUT: float = 0.012
 const FLOOR_THICKNESS: float = 1.0
 ## cell 小於這個邊長時燈具隔格放置，避免過密
 const SPARSE_CELL: float = 3.0
@@ -26,16 +30,42 @@ static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D
 		var height: float = WallBoxes.room_height(room, level)
 		mesher.quad("ceiling", Vector3(rect.position.x, height, rect.end.y), Vector3(rect.size.x, 0, 0), Vector3(0, 0, -rect.size.y), Vector3.DOWN)
 
+	_baseboards(mesher, boxes, float(level.get("theme", {}).get("baseboard", 0.0)))
+
 	var root: Node3D = Node3D.new()
 	root.name = "Chunk_%d_%d" % [plan.coord.x, plan.coord.y]
 	var visual: MeshInstance3D = MeshInstance3D.new()
 	visual.name = "Mesh"
 	visual.mesh = mesher.mesh(look)
+	_add_occlusion(visual.mesh, OcclusionMap.bake(plan, level, boxes), side)
 	root.add_child(visual)
 	boxes.append(WallBoxes.Box.new(AABB(Vector3(0, -FLOOR_THICKNESS, 0), Vector3(side, FLOOR_THICKNESS, side)), "floor"))
 	root.add_child(_body(boxes))
 	root.add_child(_lamp_instances(lamps(plan, level), look.lamp_mesh()))
 	return root
+
+
+## theme.baseboard 是踢腳板高度（公尺），0 代表沒有。只是外觀，不加碰撞。
+static func _baseboards(mesher: ChunkMesher, boxes: Array[WallBoxes.Box], height: float) -> void:
+	if height <= 0.0:
+		return
+	var out: Vector3 = Vector3(BASEBOARD_OUT, 0, BASEBOARD_OUT)
+	for box: WallBoxes.Box in boxes:
+		if box.aabb.position.y <= 0.0:
+			var size: Vector3 = Vector3(box.aabb.size.x, height, box.aabb.size.z)
+			mesher.box("trim", AABB(box.aabb.position - out, size + out * 2.0))
+
+
+## 接觸陰影圖每個 chunk 不同，所以複製一份材質；look 的共用實例不變。
+static func _add_occlusion(mesh: ArrayMesh, map: ImageTexture, side: float) -> void:
+	for i: int in mesh.get_surface_count():
+		var shared: ShaderMaterial = mesh.surface_get_material(i) as ShaderMaterial
+		if shared == null:
+			continue
+		var own: ShaderMaterial = shared.duplicate()
+		own.set_shader_parameter("occlusion_map", map)
+		own.set_shader_parameter("occlusion_size", side)
+		mesh.surface_set_material(i, own)
 
 
 ## 燈具的天花板貼附點（chunk 本地座標），順序固定為先 z 後 x。

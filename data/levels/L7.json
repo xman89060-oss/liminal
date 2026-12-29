@@ -3,7 +3,7 @@
   "name": "醫院長廊",
   "cell_size": 3,
   "height": 2.8,
-  "theme": {"wall": "#cfd8d2", "floor": "#8fa39b", "ceiling": "#e3e8e4", "light": "#eafff6", "light_energy": 0.9, "flicker_rate": 0.08, "fog_density": 0.02, "hum_db": -22},
+  "theme": {"wall": "#cfd8d2", "floor": "#8fa39b", "ceiling": "#e3e8e4", "light": "#eafff6", "light_energy": 0.9, "flicker_rate": 0.08, "fog_density": 0.02, "hum_db": -31, "hum_hz": 440, "air_db": -30, "step_db": -8, "step_hardness": 0.9},
   "border_openings": [3, 5],
   "border_type": "open",
   "loop_rate": 0.15,

@@ -1,29 +1,34 @@
 shader_type spatial;
 render_mode unshaded;
-// 頂燈。頂點色是燈面與燈框的亮度；UV2 是頂點相對燈中心的水平位移，
-// 用來讓同一盞燈的所有頂點一起閃爍（不論是 MultiMesh 或合併網格）。
+// 頂燈。頂點色區分燈面（白）與燈框（灰）；UV2 是頂點相對燈中心的水平位移，
+// 用來找出燈所在的格子（不論是 MultiMesh 或合併網格）。
+#include "res://src/visual/lamps.gdshaderinc"
 
 uniform vec3 light_color : source_color = vec3(1.0);
+uniform float lamp_spacing = 4.0;
+uniform float lamp_off_rate = 0.0;
 // 會閃爍的燈所占比例
 uniform float flicker_rate = 0.0;
+// 燈面亮度，大於 1 搭配色調映射會呈現過曝
+uniform float intensity = 1.0;
 
-varying float brightness;
-
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+varying float power;
+varying vec2 panel;
 
 void vertex() {
 	vec2 center = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - UV2;
-	float id = hash(floor(center * 2.0 + 0.25));
-	brightness = 1.0;
-	if (id < flicker_rate) {
-		float step_time = floor(TIME * 12.0);
-		float burst = step(0.6, hash(vec2(floor(TIME * 0.7), id * 97.0)));
-		brightness = 1.0 - burst * step(0.5, hash(vec2(step_time, id * 53.0))) * 0.75;
-	}
+	power = lamp_power(floor(center / lamp_spacing), lamp_off_rate, flicker_rate, TIME);
+	panel = UV2;
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb * light_color * brightness;
+	if (COLOR.r > 0.9) {
+		// 兩支燈管透過霧面蓋板
+		float tube = exp(-pow((abs(panel.y) - 0.13) / 0.08, 2.0)) * (1.0 - smoothstep(0.45, 0.54, abs(panel.x)));
+		vec3 lit = light_color * intensity * (0.7 + 0.45 * tube);
+		vec3 unlit = light_color * (0.16 - 0.06 * tube);
+		ALBEDO = mix(unlit, lit, power);
+	} else {
+		ALBEDO = COLOR.rgb * light_color * (0.35 + 0.65 * power);
+	}
 }
