@@ -5,6 +5,7 @@ extends RefCounted
 const LOOP_RATE: int = 11025
 const STEP_RATE: int = 22050
 const LOOP_SECONDS: float = 2.0
+const MAX_REVERB_SECONDS: float = 2.8
 
 
 static func hum(hum_hz: float) -> AudioStreamWAV:
@@ -42,8 +43,8 @@ static func air() -> AudioStreamWAV:
 	return _wav(samples, LOOP_RATE, 0.7, true)
 
 
-## hardness：0 是地毯（悶），1 是磁磚（脆）。
-static func step(hardness: float, variant: int) -> AudioStreamWAV:
+## hardness：0 是地毯（悶），1 是磁磚（脆）。reverb：0 沒有殘響，1 是最長的殘響。
+static func step(hardness: float, variant: int, reverb: float = 0.0) -> AudioStreamWAV:
 	var hard: float = clampf(hardness, 0.0, 1.0)
 	var rng: RandomNumberGenerator = _rng(["step", variant])
 	var samples: PackedFloat32Array = _buffer(STEP_RATE, 0.16)
@@ -56,10 +57,10 @@ static func step(hardness: float, variant: int) -> AudioStreamWAV:
 		low += (rng.randf_range(-1.0, 1.0) - low) * cutoff
 		var thud: float = sin(TAU * thud_hz * t) * exp(-t * 35.0)
 		samples[i] = (low * exp(-t * decay) * 2.0 + thud * 0.5) * minf(t / 0.004, 1.0)
-	return _wav(samples, STEP_RATE, 0.8, false)
+	return _wav(add_reverb(samples, STEP_RATE, reverb), STEP_RATE, 0.8, false)
 
 
-static func splash(variant: int) -> AudioStreamWAV:
+static func splash(variant: int, reverb: float = 0.0) -> AudioStreamWAV:
 	var rng: RandomNumberGenerator = _rng(["splash", variant])
 	var samples: PackedFloat32Array = _buffer(STEP_RATE, 0.45)
 	var fast: float = 0.0
@@ -79,7 +80,46 @@ static func splash(variant: int) -> AudioStreamWAV:
 			var t: float = float(i) / STEP_RATE
 			phase += TAU * freq * (1.0 + t * 8.0) / STEP_RATE
 			samples[start + i] += sin(phase) * exp(-t * 45.0) * minf(t / 0.003, 1.0) * 0.15
-	return _wav(samples, STEP_RATE, 0.7, false)
+	return _wav(add_reverb(samples, STEP_RATE, reverb), STEP_RATE, 0.7, false)
+
+
+## 把殘響直接算進取樣裡：網頁的 Sample 播放模式不支援音訊匯流排效果。
+## 回傳的長度比輸入長，多出來的是餘音。amount 為 0 時原樣回傳。
+static func add_reverb(dry: PackedFloat32Array, rate: int, amount: float) -> PackedFloat32Array:
+	if amount <= 0.0:
+		return dry
+	var strength: float = minf(amount, 1.0)
+	var rt60: float = lerpf(0.3, MAX_REVERB_SECONDS, strength)
+	var count: int = dry.size() + int(rt60 * 0.7 * rate)
+	var wet: PackedFloat32Array = PackedFloat32Array()
+	wet.resize(count)
+	wet.fill(0.0)
+	# 幾條長短不一的回音線疊加，回授時濾掉一些高頻，聽起來才像硬牆的大空間。
+	for delay: float in [0.0437, 0.0571, 0.0677, 0.0793]:
+		var line: PackedFloat32Array = _silence(int(delay * rate))
+		var gain: float = pow(10.0, -3.0 * delay / rt60)
+		var low: float = 0.0
+		var at: int = 0
+		for i: int in count:
+			var out: float = line[at]
+			low += (out - low) * 0.55
+			line[at] = (dry[i] if i < dry.size() else 0.0) + low * gain
+			wet[i] += out
+			at = at + 1 if at + 1 < line.size() else 0
+	# 全通濾波把回音打散，避免聽到一顆一顆的重複。
+	for delay: float in [0.0061, 0.0019]:
+		var line: PackedFloat32Array = _silence(int(delay * rate))
+		var at: int = 0
+		for i: int in count:
+			var delayed: float = line[at]
+			var mixed: float = wet[i] + delayed * 0.6
+			wet[i] = delayed - mixed * 0.6
+			line[at] = mixed
+			at = at + 1 if at + 1 < line.size() else 0
+	var level: float = lerpf(0.12, 0.35, strength)
+	for i: int in count:
+		wet[i] = wet[i] * level + (dry[i] if i < dry.size() else 0.0)
+	return wet
 
 
 static func _rng(key: Array) -> RandomNumberGenerator:
@@ -89,8 +129,13 @@ static func _rng(key: Array) -> RandomNumberGenerator:
 
 
 static func _buffer(rate: int, seconds: float) -> PackedFloat32Array:
+	return _silence(int(rate * seconds))
+
+
+static func _silence(count: int) -> PackedFloat32Array:
 	var samples: PackedFloat32Array = PackedFloat32Array()
-	samples.resize(int(rate * seconds))
+	samples.resize(count)
+	samples.fill(0.0)
 	return samples
 
 
