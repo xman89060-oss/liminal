@@ -95,7 +95,8 @@ func test_doorways_stay_clear_and_budget_holds() -> String:
 				return "%s %s %s" % [level_id, plan.coord, problem]
 			if batch.triangle_count() > TRIANGLE_BUDGET:
 				return "%s %s 三角形太多：%d" % [level_id, plan.coord, batch.triangle_count()]
-			if batch.surfaces.size() > 2:
+			# 黑板板面是唯一多出來的材質，只出現在有教室的 chunk
+			if batch.surfaces.size() - int(batch.surfaces.has("board")) > 2:
 				return "%s 用了太多材質" % level_id
 	return ""
 
