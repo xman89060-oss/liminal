@@ -2,6 +2,7 @@ class_name PropBuilder
 extends RefCounted
 ## 一個 chunk 的家具與設備。`blocks`、`aisles` 的位置取自 RoomLayout，樣式由房間 id 的關鍵字決定；
 ## 置物櫃、靠牆架與管線這類沒有 layout 的設備也依房間 id 加入。
+## 布簾、屏風與黑板由模板 params 開啟。
 ## 碰撞保證不堵住開口，也不把房間切開。
 
 const PropBatch: GDScript = preload("res://src/props/prop_batch.gd")
@@ -9,6 +10,8 @@ const PropFurniture: GDScript = preload("res://src/props/prop_furniture.gd")
 const PropRows: GDScript = preload("res://src/props/prop_rows.gd")
 const PropFixtures: GDScript = preload("res://src/props/prop_fixtures.gd")
 const PropPlumbing: GDScript = preload("res://src/props/prop_plumbing.gd")
+const PropCurtains: GDScript = preload("res://src/props/prop_curtains.gd")
+const PropBoard: GDScript = preload("res://src/props/prop_board.gd")
 
 ## 家具與牆（房間外緣）、與房內相鄰格子邊界的最小距離
 const WALL_MARGIN: float = 0.8
@@ -106,9 +109,12 @@ static func _furnish(batch: PropBatch, plan: ChunkPlan, index: int, level: Dicti
 			_aisles(batch, room, level, id, random)
 	if "one_desk" in id:
 		_one_desk(batch, room, level)
+	PropCurtains.build(batch, room, level)
 	# 線索房間的牆要留給牆上的字
 	if index != plan.clue_room:
 		_wall_fixtures(batch, plan, room, level, id, random)
+		if room.template.get("params", {}).get("blackboard", false):
+			PropBoard.place(batch, plan, room, level, MapRandom.rng([room.seed, "board"]))
 	if level.get("id", "") == "L2" and not "silent" in id:
 		var crossing: bool = "junction" in id or "valve" in id
 		PropPlumbing.pipes(batch, room, level["cell_size"], level["height"], crossing, random)
@@ -251,7 +257,7 @@ static func _mesh_instance(source: PropBatch.Surface, surface: String, look: Lev
 	arrays[Mesh.ARRAY_INDEX] = source.indices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, look.material(surface))
+	mesh.surface_set_material(0, PropBoard.material(look) if surface == PropBoard.SURFACE else look.material(surface))
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = surface.capitalize()
 	instance.mesh = mesh
