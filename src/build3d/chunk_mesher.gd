@@ -8,6 +8,8 @@ class Surface:
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var indices: PackedInt32Array = PackedInt32Array()
+	## 只有 patch() 會填；與 vertices 等長時才寫進 mesh
+	var uvs: PackedVector2Array = PackedVector2Array()
 
 
 var surfaces: Dictionary = {}
@@ -25,6 +27,25 @@ func quad(surface_name: String, top_left: Vector3, right: Vector3, down: Vector3
 	surface.indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 
 
+## 各角自帶法線與 UV 的四邊形（圓管、斜面用）。角要依序繞一圈，順逆不拘，正面由法線決定。
+## 面積為零的三角形略過。同一個 surface 不可混用 quad() 與 patch()。
+func patch(surface_name: String, corners: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])) -> void:
+	if not surfaces.has(surface_name):
+		surfaces[surface_name] = Surface.new()
+	var surface: Surface = surfaces[surface_name]
+	var base: int = surface.vertices.size()
+	surface.vertices.append_array(corners)
+	surface.normals.append_array(normals)
+	surface.uvs.append_array(uvs)
+	for triangle: Vector3i in [Vector3i(0, 1, 2), Vector3i(0, 2, 3)]:
+		var a: Vector3 = corners[triangle.x]
+		var facing: Vector3 = (corners[triangle.y] - a).cross(corners[triangle.z] - a)
+		if facing.length_squared() < 1e-12:
+			continue
+		var front: bool = facing.dot(normals[triangle.x] + normals[triangle.y] + normals[triangle.z]) < 0.0
+		surface.indices.append_array(PackedInt32Array([base + triangle.x, base + (triangle.y if front else triangle.z), base + (triangle.z if front else triangle.y)]))
+
+
 ## 四個側面，懸空時加底面。頂面永遠在天花板之上，不建。
 func box(surface_name: String, bounds: AABB) -> void:
 	var a: Vector3 = bounds.position
@@ -40,7 +61,8 @@ func box(surface_name: String, bounds: AABB) -> void:
 		quad(surface_name, Vector3(a.x, a.y, b.z), x, -z, Vector3.DOWN)
 
 
-func mesh(look: LevelLook) -> ArrayMesh:
+## materials 非空時用它（surface 名稱 -> Material），否則向 look 要。
+func mesh(look: LevelLook, materials: Dictionary = {}) -> ArrayMesh:
 	var result: ArrayMesh = ArrayMesh.new()
 	for surface_name: String in surfaces:
 		var surface: Surface = surfaces[surface_name]
@@ -49,8 +71,10 @@ func mesh(look: LevelLook) -> ArrayMesh:
 		arrays[Mesh.ARRAY_VERTEX] = surface.vertices
 		arrays[Mesh.ARRAY_NORMAL] = surface.normals
 		arrays[Mesh.ARRAY_INDEX] = surface.indices
+		if surface.uvs.size() == surface.vertices.size():
+			arrays[Mesh.ARRAY_TEX_UV] = surface.uvs
 		var index: int = result.get_surface_count()
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		result.surface_set_name(index, surface_name)
-		result.surface_set_material(index, look.material(surface_name))
+		result.surface_set_material(index, look.material(surface_name) if materials.is_empty() else materials[surface_name])
 	return result
