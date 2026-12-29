@@ -85,6 +85,16 @@ func test_one_job_per_step() -> String:
 	return ""
 
 
+## 交界上的位置與四個 chunk 中心等距，仍須先完成 is_ready_at 認定的那一塊。
+func test_own_chunk_first_on_a_corner() -> String:
+	var streamer: ChunkStreamer = _streamer()
+	streamer.set_viewers({1: Vector3.ZERO})
+	_run(streamer, 3)
+	var ready: bool = streamer.is_ready_at(Vector3.ZERO)
+	streamer.free()
+	return "" if ready else "站在交界上時腳下的 chunk 沒有最先完成"
+
+
 func test_loads_exactly_the_radius() -> String:
 	for entry: Array in [["L0", 2], ["L2", 3]]:
 		var id: String = entry[0]

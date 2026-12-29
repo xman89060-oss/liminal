@@ -143,7 +143,8 @@ func _next_coord(centers: Array[Vector2i]) -> Variant:
 			continue
 		var center_point: Vector2 = (Vector2(coord) + Vector2(0.5, 0.5)) * _chunk_size
 		for position: Vector3 in _viewers:
-			var distance: float = center_point.distance_squared_to(Vector2(position.x, position.z))
+			# 腳下的一律最先：站在交界上時，相鄰幾個 chunk 的中心距離相同。
+			var distance: float = -1.0 if coord == _coord_at(position) else center_point.distance_squared_to(Vector2(position.x, position.z))
 			if distance < best_distance:
 				best_distance = distance
 				best = coord
