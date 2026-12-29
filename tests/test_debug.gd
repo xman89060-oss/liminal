@@ -120,6 +120,16 @@ func test_panel_picks_the_player_by_peer_id() -> String:
 	return "" if ok else "找錯玩家"
 
 
+func test_url_has_to_ask_for_the_panel() -> String:
+	for search: String in ["?debug", "?debug=1", "?x=1&debug"]:
+		if not DebugPanel.asked_by_url(search):
+			return "%s 應開啟除錯面板" % search
+	for search: String in ["", "?", "?nodebug", "?x=debug", "?debugger=1"]:
+		if DebugPanel.asked_by_url(search):
+			return "%s 不應開啟除錯面板" % search
+	return ""
+
+
 func _press(panel: DebugPanel, code: Key) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = code

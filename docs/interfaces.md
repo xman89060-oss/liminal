@@ -22,7 +22,7 @@
 | 狀態 | `src/state/world_state.gd` `WorldState`（RefCounted） | `set_value(key: String, value: Variant)`；`get_value(key: String, fallback: Variant = null) -> Variant`；`to_dict()`；`from_dict(data: Dictionary)`；signal `changed(key: String, value: Variant)`；key 格式 `L0/x/z/名稱` |
 | 存檔 | `src/state/save_game.gd` `SaveGame` | `static write(data: Dictionary) -> bool`；`static read() -> Dictionary`（沒有存檔時為空） |
 | 選單 | `src/ui/main_menu.tscn` `MainMenu` | signal `start_requested(world_seed: int, resume: bool)` |
-| 除錯面板 | `src/debug/debug_panel.gd` `DebugPanel` | `setup(world_seed: int, level_id: String)`（開始與換世界後呼叫）；signal `teleport_requested(peer_id: int, level_id: String, position: Vector3, yaw: float)`；不更動滑鼠鎖定 |
+| 除錯面板 | `src/debug/debug_panel.gd` `DebugPanel` | `static allowed() -> bool`（網頁版網址帶 `?debug` 才建立面板）；`setup(world_seed: int, level_id: String)`（開始與換世界後呼叫）；signal `teleport_requested(peer_id: int, level_id: String, position: Vector3, yaw: float)`；不更動滑鼠鎖定 |
 | 結局 | `src/ending/ending_screen.tscn` `EndingScreen` | `set_world_seed(world_seed: int)`；signal `restart_requested(world_seed: int)`、`quit_requested`；加入場景時清掉存檔，須先停掉遊戲世界 |
 
 | 裝飾模組 | 檔案 | 依據 |

@@ -1,6 +1,7 @@
 class_name DebugPanel
 extends CanvasLayer
 ## 除錯面板：種子、世界、座標、FPS 與傳送。左上角按鈕、F3 或 ` 開關。
+## 正式遊玩看不到：網頁版要在網址後面加 ?debug 才建立（見 allowed()）。
 ## 不更動滑鼠鎖定（放開滑鼠會讓暫停選單跳出），鎖定中用快捷鍵操作。
 ## 面板只提出傳送要求，實際移動玩家與切換世界由接收方處理，之後要再呼叫 setup()。
 
@@ -76,6 +77,21 @@ func _init() -> void:
 		grid.add_child(buttons[action[2]])
 	message_label = Label.new()
 	box.add_child(message_label)
+
+
+## 這次執行要不要建立面板。網頁版看網址；桌面的除錯版（編輯器、檢查）一律建立。
+static func allowed() -> bool:
+	if OS.has_feature("web"):
+		return asked_by_url(str(JavaScriptBridge.eval("window.location.search", true)))
+	return OS.is_debug_build()
+
+
+## search 是網址中 ? 起的部分，例如 "?debug" 或 "?x=1&debug=1"。
+static func asked_by_url(search: String) -> bool:
+	for part: String in search.trim_prefix("?").split("&", false):
+		if part.get_slice("=", 0) == "debug":
+			return true
+	return false
 
 
 func setup(new_seed: int, new_level_id: String) -> void:
