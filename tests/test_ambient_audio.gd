@@ -67,3 +67,83 @@ func test_play_level_spreads_work_and_serves_footsteps() -> String:
 	if not cached:
 		return "相同參數應沿用快取，且缺 theme 時用預設值"
 	return ""
+
+
+func test_reverb_adds_a_tail() -> String:
+	var dry: AudioStreamWAV = SoundSynth.step(1.0, 0)
+	var wet: AudioStreamWAV = SoundSynth.step(1.0, 0, 0.9)
+	if dry.data != SoundSynth.step(1.0, 0, 0.0).data:
+		return "reverb 0 應與原本相同"
+	if wet.get_length() < dry.get_length() + 1.0:
+		return "長殘響應該多出 1 秒以上"
+	var samples: PackedFloat32Array = _samples(wet)
+	var tail: float = 0.0
+	for i: int in range(int(0.3 * wet.mix_rate), int(0.5 * wet.mix_rate)):
+		tail = maxf(tail, absf(samples[i]))
+	if tail < 0.005:
+		return "原聲結束後聽不到餘音"
+	if samples[samples.size() - 1] != 0.0:
+		return "尾端要歸零"
+	return ""
+
+
+func test_event_sounds_are_one_shots() -> String:
+	for sound: String in EventSynth.NAMES:
+		for variant: int in EventSynth.VARIANTS:
+			var stream: AudioStreamWAV = EventSynth.make(sound, variant, 0.0)
+			var samples: PackedFloat32Array = _samples(stream)
+			if stream.loop_mode != AudioStreamWAV.LOOP_DISABLED or samples[samples.size() - 1] != 0.0:
+				return "%s 不該循環，尾端要歸零" % sound
+			if stream.data != EventSynth.make(sound, variant, 0.0).data:
+				return "%s 相同參數的結果不同" % sound
+		if EventSynth.make(sound, 0, 0.0).data == EventSynth.make(sound, 1, 0.0).data:
+			return "%s 的變化版本相同" % sound
+	return ""
+
+
+func test_event_sounds_are_short() -> String:
+	for sound: String in EventSynth.NAMES:
+		# 太長的聲音在手機瀏覽器上要合成很久。
+		var seconds: float = EventSynth.make(sound, 0, 0.0).get_length()
+		if seconds > 6.0:
+			return "%s 長達 %.1f 秒" % [sound, seconds]
+	return ""
+
+
+func test_water_loop_is_seamless() -> String:
+	var stream: AudioStreamWAV = EventSynth.water()
+	var samples: PackedFloat32Array = _samples(stream)
+	if stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.loop_end != samples.size():
+		return "循環設定錯誤"
+	var largest: float = 0.0
+	for i: int in range(1, samples.size()):
+		largest = maxf(largest, absf(samples[i] - samples[i - 1]))
+	if absf(samples[0] - samples[samples.size() - 1]) > largest:
+		return "接點有跳動"
+	return ""
+
+
+func test_events_play_and_stop_on_world_change() -> String:
+	var audio: AmbientAudio = AmbientAudio.new()
+	audio.play_level({"theme": {"water_db": -20, "events": [{"sound": "drip", "db": -12, "gap": [3, 4]}]}})
+	_drain(audio)
+	var water: AudioStream = audio._water.stream
+	var player: AudioStreamPlayer = audio._event_players[0]
+	var early: AudioStream = player.stream
+	audio._process(AmbientAudio.FIRST_DELAY.y)
+	var played: AudioStream = player.stream
+	var wait: float = audio._events[0]["wait"]
+	var length: float = 0.0 if played == null else played.get_length()
+	audio.play_level({})
+	_drain(audio)
+	var left: bool = audio._water.stream != null or player.stream != null or not audio._events.is_empty()
+	audio.free()
+	if water == null:
+		return "沒有水聲"
+	if early != null or played == null:
+		return "應在進入世界幾秒後才傳來第一聲"
+	if wait < length + 3.0 or wait > length + 4.0:
+		return "下一次應在放完後再安靜 gap 秒"
+	if left:
+		return "換世界後舊的聲音沒有清掉"
+	return ""

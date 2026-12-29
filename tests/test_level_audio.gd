@@ -32,3 +32,34 @@ func test_audio_values_are_in_range() -> String:
 		if float(theme["step_hardness"]) < 0.0 or float(theme["step_hardness"]) > 1.0:
 			return "%s 的 step_hardness 應介於 0～1" % id
 	return ""
+
+
+func test_event_settings_are_valid() -> String:
+	for id: String in LevelData.ids():
+		var theme: Dictionary = LevelData.level(id)["theme"]
+		var reverb: float = float(theme.get("reverb", 0.0))
+		if reverb < 0.0 or reverb > 1.0:
+			return "%s 的 reverb 應介於 0～1" % id
+		var events: Array = theme.get("events", [])
+		if events.size() > AmbientAudio.MAX_EVENTS:
+			return "%s 的 events 太多" % id
+		for spec: Dictionary in events:
+			if spec.get("sound") not in EventSynth.NAMES:
+				return "%s 的 sound 不認得" % id
+			if float(spec.get("db", 1.0)) > 0.0:
+				return "%s 的 events.db 應不大於 0" % id
+			var gap: Array = spec.get("gap", [])
+			if gap.size() != 2 or float(gap[0]) <= 0.0 or float(gap[1]) < float(gap[0]):
+				return "%s 的 gap 應為 [最短, 最長]" % id
+	return ""
+
+
+func test_worlds_have_the_sounds_in_maps_doc() -> String:
+	var expected: Dictionary = {"L1": "drip", "L2": "knock", "L3": "drip", "L6": "bell", "L7": "beep"}
+	for id: String in expected:
+		var sounds: Array = LevelData.level(id)["theme"].get("events", []).map(func(spec: Dictionary) -> String: return spec["sound"])
+		if expected[id] not in sounds:
+			return "%s 沒有 %s" % [id, expected[id]]
+	if not LevelData.level("L3")["theme"].has("water_db"):
+		return "L3 沒有水聲"
+	return ""
