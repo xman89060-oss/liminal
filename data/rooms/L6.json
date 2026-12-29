@@ -2,8 +2,8 @@
 {"id":"L6_filler","footprint":[1,1],"sockets":["0,0,N","0,0,E","0,0,S","0,0,W"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
 {"id":"L6_hall_lockers","footprint":[8,2],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","5,0,N,door","6,0,N,door","7,0,N,door","0,1,S,door","1,1,S,door","2,1,S,door","3,1,S,door","4,1,S,door","5,1,S,door","6,1,S,door","7,1,S,door","7,0,E","7,1,E","0,0,W","0,1,W"],"weight":20,"tags":["corridor"],"note":"置物櫃長廊，少了幾扇櫃門"},
 {"id":"L6_hall_side","footprint":[6,1],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","5,0,N,door","0,0,S,door","1,0,S,door","2,0,S,door","3,0,S,door","4,0,S,door","5,0,S,door","5,0,E","0,0,W"],"weight":12,"tags":["corridor"],"note":"通往教室的側廊"},
-{"id":"L6_classroom","footprint":[3,3],"sockets":["0,2,S,door","2,2,S,door","0,0,N,door","2,0,N,door"],"weight":22,"tags":["small"],"layout":"blocks","params":{"width":0.4,"density":0.9},"note":"桌椅全部轉向後方"},
-{"id":"L6_classroom_empty","footprint":[3,3],"sockets":["0,2,S,door","2,2,S,door","0,0,N,door","2,0,N,door"],"weight":8,"tags":["small"],"note":"只剩黑板的教室"},
+{"id":"L6_classroom","footprint":[3,3],"sockets":["0,2,S,door","2,2,S,door","0,0,N,door","2,0,N,door"],"weight":22,"tags":["small"],"layout":"blocks","params":{"width":0.4,"density":0.9,"blackboard":true},"note":"桌椅全部轉向後方"},
+{"id":"L6_classroom_empty","footprint":[3,3],"sockets":["0,2,S,door","2,2,S,door","0,0,N,door","2,0,N,door"],"weight":8,"tags":["small"],"params":{"blackboard":true},"note":"只剩黑板的教室"},
 {"id":"L6_art_room","footprint":[4,3],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","3,0,E,door","3,1,E,door","3,2,E,door","0,2,S,door","1,2,S,door","2,2,S,door","3,2,S,door","0,0,W,door","0,1,W,door","0,2,W,door"],"weight":7,"tags":["maze"],"layout":"partitions","params":{"density":0.6},"note":"隔板上沒有掛任何作品"},
 {"id":"L6_library","footprint":[6,5],"sockets":["0,0,N","5,0,N","5,0,E","5,4,E","0,4,S","5,4,S","0,0,W","0,4,W"],"weight":6,"tags":["maze"],"layout":"aisles","params":{"width":0.4},"note":"書架之間剛好容一人通過"},
 {"id":"L6_stairwell","footprint":[2,2],"sockets":["0,0,N","1,0,N","1,0,E","1,1,E","0,1,S","1,1,S","0,0,W","0,1,W"],"weight":7,"tags":["small"],"note":"往上走仍是同一層的樓梯間"},
@@ -15,6 +15,6 @@
 {"id":"L6_breezeway","footprint":[5,3],"sockets":["0,0,N","2,0,N","4,0,N","4,0,E","4,1,E","4,2,E","0,2,S","2,2,S","4,2,S","0,0,W","0,1,W","0,2,W"],"weight":9,"tags":["open"],"layout":"pillars","params":{"width":0.14},"note":"細柱排列的穿堂，四面八方都像是大門口"},
 {"id":"L6_lockers_room","footprint":[4,3],"sockets":["0,0,N,door","3,0,N,door","3,1,E,door","0,2,S,door","3,2,S,door","0,1,W,door"],"weight":7,"tags":["maze"],"layout":"partitions","params":{"density":0.55},"note":"置物櫃與隔牆繞成的更衣室，每個轉角都像剛走過"},
 {"id":"L6_supply_room","footprint":[1,4],"sockets":["0,0,N,door","0,3,S,door"],"weight":2,"tags":["small"],"note":"兩排架子夾著的窄長器材室"},
-{"id":"L6_classroom_one_desk","footprint":[5,5],"sockets":["0,0,N,door","4,0,N,door","4,4,E,door","0,4,S,door","4,4,S,door","0,0,W,door"],"weight":3,"tags":["open"],"note":"放得下四間教室的空教室，只有正中一張亮著燈的課桌"},
+{"id":"L6_classroom_one_desk","footprint":[5,5],"sockets":["0,0,N,door","4,0,N,door","4,4,E,door","0,4,S,door","4,4,S,door","0,0,W,door"],"weight":3,"tags":["open"],"params":{"blackboard":true},"note":"放得下四間教室的空教室，只有正中一張亮著燈的課桌"},
 {"id":"L6_passage","footprint":[2,2],"sockets":["0,1,S,door","0,0,W,door"],"weight":1,"tags":["passage"],"note":"門縫透出不同顏色光線的儲藏室"}
 ]

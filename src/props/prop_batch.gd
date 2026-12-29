@@ -121,6 +121,19 @@ func pleats(center: Vector3, size: Vector2, surface: String = "prop") -> void:
 	_add(surface, PropShapes.pleats(size.x, size.y, 0.14, 0.033), basis, basis, _point(center))
 
 
+## 兩點之間的雙面打褶布（屏風的一扇）。from、to 是下緣兩端，可以是任意水平方向。
+func folded_panel(from: Vector3, to: Vector3, height: float, surface: String = "prop") -> void:
+	var a: Vector3 = _point(from)
+	var b: Vector3 = _point(to)
+	var right: Vector3 = (b - a).normalized()
+	# 寬度取整到公分，幾何快取才不會隨房間無限增加
+	var shape: PropShapes.Shape = PropShapes.pleats(snappedf(a.distance_to(b), 0.01), height, 0.14, 0.012)
+	var center: Vector3 = (a + b) * 0.5 + Vector3.UP * height * 0.5
+	for side: float in [1.0, -1.0]:
+		var basis: Basis = Basis(right * side, Vector3.UP, right.cross(Vector3.UP) * side)
+		_add(surface, shape, basis, basis, center)
+
+
 ## 鋪桌巾的圓桌，base 為地面上的圓心。
 func drape(base: Vector3, radius: float, height: float, surface: String = "prop") -> void:
 	var basis: Basis = _basis()
