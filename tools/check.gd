@@ -3,6 +3,8 @@ extends SceneTree
 
 const DataValidator: GDScript = preload("res://tools/data_validator.gd")
 const MAX_ERRORS: int = 20
+## 需要等影格的測試若中途出錯就不會回來，超過這個秒數直接判定失敗。
+const TIMEOUT_SECONDS: float = 600.0
 
 
 ## 攔截引擎錯誤：測試中途出錯時，回傳值仍是空字串，只看回傳值會誤判為通過。
@@ -20,6 +22,9 @@ var error_counter: ErrorCounter = ErrorCounter.new()
 
 func _initialize() -> void:
 	OS.add_logger(error_counter)
+	create_timer(TIMEOUT_SECONDS).timeout.connect(func() -> void:
+		print("FAIL 檢查逾時，最後的錯誤數 %d" % error_counter.count)
+		quit(1))
 	var scripts: Array[String] = []
 	for root: String in ["res://src", "res://tests", "res://tools"]:
 		_collect(root, scripts)
@@ -31,7 +36,7 @@ func _initialize() -> void:
 		if script == null or not script.can_instantiate():
 			errors.append("%s: 無法編譯" % path)
 		elif path.get_file().begins_with("test_"):
-			tests += _run_tests(script, path)
+			tests += await _run_tests(script, path)
 	var validator: RefCounted = DataValidator.new()
 	errors.append_array(validator.validate_dir("res://data"))
 	for i: int in mini(errors.size(), MAX_ERRORS):
@@ -61,7 +66,8 @@ func _run_tests(script: GDScript, path: String) -> int:
 			continue
 		count += 1
 		var errors_before: int = error_counter.count
-		var result: Variant = script.new().call(method_name)
+		# 要用到物理影格的測試是協程；一般測試 await 會立刻得到回傳值
+		var result: Variant = await script.new().call(method_name)
 		if error_counter.count > errors_before or not result is String:
 			errors.append("%s %s: 執行中出錯或沒有回傳 String" % [path.get_file(), method_name])
 		elif not result.is_empty():

@@ -64,7 +64,8 @@ func start(new_seed: int, save: Dictionary = {}) -> void:
 	player.look_sensitivity = UserSettings.shared().look_sensitivity
 	player.stepped.connect(audio.footstep)
 	add_child(_curtain)
-	_add_debug_panel()
+	if DebugPanel.allowed():
+		_add_debug_panel()
 	_add_pause_menu(player)
 
 	var timer: Timer = Timer.new()
@@ -191,7 +192,8 @@ func _enter(target_level: String, chunk: Vector2i, pose: Dictionary) -> void:
 	(player.get_node("Head/Camera") as Camera3D).far = view_distance(_level)
 
 	_environment.enter(_look, _generator, MapGenerator.SIZE * float(_level["cell_size"]), player.position)
-	debug_panel.setup(world_seed, level_id)
+	if debug_panel != null:
+		debug_panel.setup(world_seed, level_id)
 	save_game()
 
 
