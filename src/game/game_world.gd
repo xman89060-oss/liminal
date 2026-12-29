@@ -121,7 +121,7 @@ func advance(delta: float) -> void:
 static func start_pose(space: ChunkSpace, stored: Dictionary) -> Dictionary:
 	var feet: Variant = stored.get("position")
 	# 貼著牆時距離剛好等於半徑，檢查要略寬鬆
-	if feet is Vector3 and space.is_clear(feet, ChunkSpace.PLAYER_RADIUS - 0.02):
+	if feet is Vector3 and (space.is_clear(feet, ChunkSpace.PLAYER_RADIUS - 0.02) or space.is_on_fixture(feet)):
 		return {"position": feet, "yaw": float(stored.get("yaw", 0.0))}
 	var spawn: Vector3 = space.spawn_position()
 	return {"position": spawn, "yaw": space.open_yaw(spawn)}
