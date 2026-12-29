@@ -17,10 +17,9 @@ const FADE_OUT_SECONDS: float = 0.3
 const FADE_IN_SECONDS: float = 0.8
 ## 黑幕下每個影格花在生成地圖的時間上限。卡一點看不出來，但聲音不能斷。
 const LOAD_BUDGET_MSEC: int = 24
-## 霧幾乎蓋掉一切的距離 = VIEW_FOG / 霧密度，更遠的不必畫。
-const VIEW_FOG: float = 3.5
-const VIEW_MIN: float = 60.0
-const VIEW_MAX: float = 150.0
+## 相機看多遠 = 霧蓋滿的距離 × 這個倍數，霧裡隱約的燈光才不會在邊緣被裁掉。
+## 結果必須小於一個 chunk 的邊長，串流只保證載入到那麼遠。
+const VIEW_MARGIN: float = 1.4
 ## 載入時先建好的材質，一個影格一個
 const SURFACES: Array[String] = ["wall", "floor", "ceiling", "pillar", "trim", "prop", "water"]
 
@@ -39,7 +38,6 @@ var _generator: MapGenerator
 var _look: LevelLook
 var _environment: ZoneEnvironment = ZoneEnvironment.new()
 var _curtain: Curtain = Curtain.new()
-var _zone_chunk: Vector2i
 ## 黑幕落下後要去的地方；空字典表示沒有要離開
 var _destination: Dictionary = {}
 var _loading: bool = false
@@ -102,7 +100,6 @@ func _process(delta: float) -> void:
 ## 推進一個影格。
 func advance(delta: float) -> void:
 	_curtain.advance(delta)
-	_environment.advance(delta)
 	if _escaped:
 		return
 	if not _destination.is_empty():
@@ -113,7 +110,7 @@ func advance(delta: float) -> void:
 		_load()
 		return
 	_watch()
-	_update_zone()
+	_environment.follow((players[LOCAL_PEER] as Player).position)
 	for player: Player in players.values():
 		# 腳下的 chunk 還沒建好就先停住，否則會掉出地圖
 		player.set_physics_process(streamer.is_ready_at(player.position))
@@ -131,7 +128,7 @@ static func start_pose(space: ChunkSpace, stored: Dictionary) -> Dictionary:
 
 static func view_distance(level: Dictionary) -> float:
 	var density: float = float(level.get("theme", {}).get("fog_density", 0.015))
-	return clampf(VIEW_FOG / maxf(density, 0.001), VIEW_MIN, VIEW_MAX)
+	return LevelLook.FOG_REACH / maxf(density, 0.001) * VIEW_MARGIN
 
 
 func save_data() -> Dictionary:
@@ -193,8 +190,7 @@ func _enter(target_level: String, chunk: Vector2i, pose: Dictionary) -> void:
 	player.set_physics_process(false)
 	(player.get_node("Head/Camera") as Camera3D).far = view_distance(_level)
 
-	_zone_chunk = ChunkSpace.chunk_at(player.position, _level)
-	_environment.snap(_look.environment(_generator.zone_at(_zone_chunk)))
+	_environment.enter(_look, _generator, MapGenerator.SIZE * float(_level["cell_size"]), player.position)
 	debug_panel.setup(world_seed, level_id)
 	save_game()
 
@@ -240,13 +236,6 @@ func _surroundings_ready() -> bool:
 			if not streamer.is_ready_at(at + Vector3(dx, 0, dz) * size):
 				return false
 	return true
-
-
-func _update_zone() -> void:
-	var chunk: Vector2i = ChunkSpace.chunk_at((players[LOCAL_PEER] as Player).position, _level)
-	if chunk != _zone_chunk:
-		_zone_chunk = chunk
-		_environment.blend_to(_look.environment(_generator.zone_at(chunk)))
 
 
 ## 串流模組不回報節點，所以每有新 chunk 就找還沒接上的通道。

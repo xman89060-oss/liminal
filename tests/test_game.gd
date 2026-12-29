@@ -133,6 +133,55 @@ func _journey(world: GameWorld) -> String:
 	return ""
 
 
+## 相機要看得到霧蓋滿處之外一點，又不能超過串流保證載入的範圍。
+func test_camera_sees_no_further_than_what_is_loaded() -> String:
+	for id: String in LevelData.ids():
+		var level: Dictionary = LevelData.level(id)
+		var loaded: float = ChunkStreamer.LOAD_RADIUS * MapGenerator.SIZE * float(level["cell_size"])
+		var reach: float = LevelLook.create(level).environment({"light": 1.0}).fog_depth_end
+		var far: float = GameWorld.view_distance(level)
+		if far <= reach or far >= loaded:
+			return "%s 相機距離 %.1f 應介於霧 %.1f 與載入範圍 %.1f 之間" % [id, far, reach, loaded]
+	return ""
+
+
+## 走過區域交界時環境跟著位置漸變：chunk 中心是該區的樣子，相鄰位置之間沒有跳動。
+func test_zone_environment_changes_gradually_with_position() -> String:
+	var level: Dictionary = LevelData.level("L0")
+	var generator: MapGenerator = LevelData.generator(5, "L0")
+	var look: LevelLook = LevelLook.create(level)
+	var size: float = MapGenerator.SIZE * float(level["cell_size"])
+	var from: Vector2i = _zone_border(generator)
+	var zones: ZoneEnvironment = ZoneEnvironment.new()
+	var start: Vector3 = Vector3(from.x + 0.5, 0, from.y + 0.5) * size
+	zones.enter(look, generator, size, start)
+	var result: String = ""
+	var here: float = look.environment(generator.zone_at(from)).ambient_light_energy
+	var there: float = look.environment(generator.zone_at(from + Vector2i.RIGHT)).ambient_light_energy
+	var previous: float = zones.environment.ambient_light_energy
+	if not is_equal_approx(previous, here):
+		result = "chunk 中心應完全是自己區域的亮度"
+	for i: int in range(1, 101):
+		zones.follow(start + Vector3(size * i / 100.0, 0, 0))
+		var now: float = zones.environment.ambient_light_energy
+		if absf(now - previous) > absf(there - here) / 100.0 + 0.001:
+			result = "走 %d%% 時亮度突然跳動：%.3f -> %.3f" % [i, previous, now]
+		previous = now
+	if not is_equal_approx(previous, there):
+		result = "走到隔壁中心應是隔壁區域的亮度"
+	zones.free()
+	return result
+
+
+## 東西相鄰、亮度不同的第一對 chunk。
+func _zone_border(generator: MapGenerator) -> Vector2i:
+	for x: int in 200:
+		var coord: Vector2i = Vector2i(x, 0)
+		if generator.zone_at(coord)["light"] != generator.zone_at(coord + Vector2i.RIGHT)["light"]:
+			return coord
+	return Vector2i.ZERO
+
+
 func _settle(world: GameWorld) -> bool:
 	for i: int in 3000:
 		world.advance(0.1)

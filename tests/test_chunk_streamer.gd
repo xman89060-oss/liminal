@@ -68,8 +68,8 @@ func test_one_job_per_step() -> String:
 	var done: Array[Vector2i] = []
 	streamer.chunk_ready.connect(func(coord: Vector2i) -> void: done.append(coord))
 	streamer.set_viewers({1: _center(0, 0)})
-	# 25 個 chunk，每個 3 件工作（生成＋兩個 builder）
-	for i: int in 75:
+	# 9 個 chunk，每個 3 件工作（生成＋兩個 builder）
+	for i: int in 27:
 		var before: int = _calls + streamer.get_child_count()
 		var finished: int = done.size()
 		streamer.step()
@@ -96,18 +96,16 @@ func test_own_chunk_first_on_a_corner() -> String:
 
 
 func test_loads_exactly_the_radius() -> String:
-	for entry: Array in [["L0", 2], ["L2", 3]]:
-		var id: String = entry[0]
-		var radius: int = entry[1]
+	for id: String in ["L0", "L2"]:
 		var streamer: ChunkStreamer = _streamer(id)
 		streamer.set_viewers({1: _center(0, 0, id)})
 		_run(streamer)
 		var coords: Array[Vector2i] = _ready_coords(streamer, id)
 		streamer.free()
-		if coords.size() != (radius * 2 + 1) * (radius * 2 + 1):
+		if coords.size() != 9:
 			return "%s 載入了 %d 個 chunk" % [id, coords.size()]
 		for coord: Vector2i in coords:
-			if maxi(absi(coord.x), absi(coord.y)) > radius:
+			if maxi(absi(coord.x), absi(coord.y)) > 1:
 				return "%s 載入了半徑外的 %s" % [id, coord]
 	return ""
 
@@ -118,8 +116,8 @@ func test_unload_is_delayed_and_gradual() -> String:
 	_run(streamer)
 	streamer.set_viewers({1: _center(1, 0)})
 	_run(streamer)
-	if _ready_coords(streamer).size() != 30 or not streamer.is_ready_at(_center(-2, 0)):
-		return "距離 3 的 chunk 不應卸載"
+	if _ready_coords(streamer).size() != 12 or not streamer.is_ready_at(_center(-1, 0)):
+		return "距離 2 的 chunk 不應卸載"
 	streamer.set_viewers({1: _center(2, 0)})
 	var count: int = _ready_coords(streamer).size()
 	for i: int in 5:
@@ -129,11 +127,11 @@ func test_unload_is_delayed_and_gradual() -> String:
 			return "一個影格卸載超過一個"
 		count = now
 	_run(streamer)
-	var kept: bool = streamer.is_ready_at(_center(-1, 0))
-	var removed: bool = not streamer.is_ready_at(_center(-2, 0))
+	var kept: bool = streamer.is_ready_at(_center(0, 0))
+	var removed: bool = not streamer.is_ready_at(_center(-1, 0))
 	var total: int = _ready_coords(streamer).size()
 	streamer.free()
-	if not kept or not removed or total != 30:
+	if not kept or not removed or total != 12:
 		return "卸載範圍錯誤（共 %d 個）" % total
 	return ""
 
@@ -148,8 +146,8 @@ func test_union_of_viewers() -> String:
 	streamer.free()
 	if not both_first:
 		return "每位觀察者腳下的 chunk 應先完成"
-	if total != 50:
-		return "兩位觀察者應載入 50 個，實際 %d" % total
+	if total != 18:
+		return "兩位觀察者應載入 18 個，實際 %d" % total
 	return ""
 
 
@@ -176,7 +174,7 @@ func test_started_chunk_is_finished() -> String:
 	var streamer: ChunkStreamer = _streamer()
 	streamer.set_viewers({1: _center(0, 0)})
 	_run(streamer, 1)
-	streamer.set_viewers({1: _center(3, 0)})
+	streamer.set_viewers({1: _center(2, 0)})
 	_run(streamer)
 	var finished: bool = streamer.is_ready_at(_center(0, 0))
 	streamer.free()
