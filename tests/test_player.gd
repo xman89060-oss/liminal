@@ -73,6 +73,22 @@ func test_scene_matches_interface() -> String:
 	return problem
 
 
+func test_look_sensitivity_scales_turning() -> String:
+	var player: Player = (load("res://src/player/player.tscn") as PackedScene).instantiate()
+	var head: Node3D = player.get_node("Head")
+	player._head = head
+	var problem: String = ""
+	if player.look_sensitivity != 1.0:
+		problem = "靈敏度預設值應為 1.0"
+	else:
+		player.look_sensitivity = 2.0
+		player._look(Vector2(0.1, 0.2))
+		if not is_equal_approx(player.rotation.y, -0.2) or not is_equal_approx(head.rotation.x, -0.4):
+			problem = "倍率沒有套用到左右與上下轉動"
+	player.free()
+	return problem
+
+
 func test_input_actions_exist() -> String:
 	for action: String in ["move_forward", "move_back", "move_left", "move_right", "run"]:
 		if not InputMap.has_action(action) or InputMap.action_get_events(action).is_empty():
