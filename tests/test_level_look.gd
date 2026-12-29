@@ -33,7 +33,7 @@ func test_textures_are_deterministic() -> String:
 
 ## L0 由 looks/l0.gd 提供圖樣；沒有專屬檔案的世界用預設顆粒。
 func test_level_specific_look_is_picked_up() -> String:
-	if (_look("L0").material("wall") as ShaderMaterial).get_shader_parameter("tile_meters") != 1.0:
+	if (_look("L0").material("wall") as ShaderMaterial).get_shader_parameter("tile_meters") != 1.2:
 		return "L0 牆沒有用壁紙"
 	var plain: Dictionary = LevelData.level("L0")
 	plain["id"] = "no_such_look"
@@ -70,4 +70,20 @@ func test_lamp_mesh_faces_down_under_origin() -> String:
 			return "三角形 %d 沒有朝下" % (i / 3)
 	if mesh.get_aabb().end.y > 0.0:
 		return "燈具高出天花板"
+	return ""
+
+
+## 燈光與污漬只在有專屬外觀的 L0 開啟；壞燈比例讀自 theme，燈面與受光面要一致。
+func test_lamp_lighting_is_an_l0_feature() -> String:
+	var look: LevelLook = _look("L0")
+	var rate: float = LevelData.level("L0")["theme"]["dead_lamp_rate"]
+	for surface: String in ["wall", "floor", "ceiling", "pillar"]:
+		var material: ShaderMaterial = look.material(surface)
+		if material.get_shader_parameter("lamp_strength") == null or material.get_shader_parameter("lamp_off_rate") != rate:
+			return "L0 %s 沒有燈光參數" % surface
+	var lamp: ShaderMaterial = look.lamp_mesh().surface_get_material(0)
+	if lamp.get_shader_parameter("lamp_off_rate") != rate or lamp.get_shader_parameter("lamp_spacing") != 4.0:
+		return "燈面與受光面的壞燈設定不一致"
+	if (_look("L1").material("wall") as ShaderMaterial).get_shader_parameter("lamp_strength") != null:
+		return "其他世界不應開啟燈光"
 	return ""
