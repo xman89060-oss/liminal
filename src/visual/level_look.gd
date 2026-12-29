@@ -13,7 +13,7 @@ const LAMP_FRAME: float = 0.06
 const LAMP_DROP: float = 0.01
 
 ## 霧完全蓋住遠景的距離 = FOG_REACH / theme.fog_density。
-## 不可超過 GameWorld.VIEW_FOG，否則霧還沒蓋滿就被鏡頭裁掉。
+## 相機距離（GameWorld.view_distance）由它推算。
 const FOG_REACH: float = 2.2
 ## 這個比例的距離以內完全沒有霧，所在的房間保持清楚
 const FOG_NEAR: float = 0.12

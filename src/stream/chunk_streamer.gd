@@ -5,11 +5,10 @@ extends Node3D
 
 signal chunk_ready(coord: Vector2i)
 
-const LOAD_RADIUS: int = 2
+## 最小的 chunk 邊長 40 m，仍遠於任何世界的相機距離（GameWorld.view_distance），載一圈就夠。
+const LOAD_RADIUS: int = 1
 ## 卸載半徑比載入半徑大，在邊界來回走動才不會反覆重建。
 const UNLOAD_MARGIN: int = 1
-## cell 不大於此值的世界 chunk 較小，多載一圈才有相近的可視距離。
-const SMALL_CELL: float = 3.0
 const LOOK_PATH: String = "res://src/visual/level_look.gd"
 const ROOM_PATH: String = "res://src/build3d/room_builder.gd"
 const DECORATION_PATHS: Array[String] = [
@@ -38,7 +37,6 @@ var _generator: MapGenerator = null
 var _level: Dictionary = {}
 var _look: Object = null
 var _chunk_size: float = 0.0
-var _load_radius: int = LOAD_RADIUS
 var _chunks: Dictionary = {}  # Vector2i -> Chunk
 var _viewers: Array[Vector3] = []
 
@@ -49,7 +47,6 @@ func setup(world_seed: int, level_id: String) -> void:
 	_generator = LevelData.generator(world_seed, level_id)
 	var cell_size: float = _level["cell_size"]
 	_chunk_size = MapGenerator.SIZE * cell_size
-	_load_radius = LOAD_RADIUS + (1 if cell_size <= SMALL_CELL else 0)
 	if builders.is_empty():
 		builders = default_builders()
 	if not look_factory.is_valid():
@@ -121,7 +118,7 @@ func _ring(coord: Vector2i, centers: Array[Vector2i]) -> int:
 
 func _unload_one(centers: Array[Vector2i]) -> void:
 	for coord: Vector2i in _chunks:
-		if _ring(coord, centers) > _load_radius + UNLOAD_MARGIN:
+		if _ring(coord, centers) > LOAD_RADIUS + UNLOAD_MARGIN:
 			# queue_free 而不是立刻移除：setup() 可能在通道的物理回呼中被呼叫。
 			(_chunks[coord] as Chunk).node.queue_free()
 			_chunks.erase(coord)
@@ -132,8 +129,8 @@ func _unload_one(centers: Array[Vector2i]) -> void:
 func _next_coord(centers: Array[Vector2i]) -> Variant:
 	var candidates: Array = _chunks.keys()  # 已開工的即使超出載入半徑也要做完
 	for center: Vector2i in centers:
-		for dz: int in range(-_load_radius, _load_radius + 1):
-			for dx: int in range(-_load_radius, _load_radius + 1):
+		for dz: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
+			for dx: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
 				candidates.append(center + Vector2i(dx, dz))
 	var best: Variant = null
 	var best_distance: float = INF

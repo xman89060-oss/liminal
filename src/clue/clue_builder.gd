@@ -108,7 +108,7 @@ static func _build_plates(plan: ChunkPlan, level: Dictionary, faces: Array[Vecto
 	var mesh: ArrayMesh = panel.commit()
 	ink.commit(mesh)
 	mesh.surface_set_material(0, _material("plate", Color("#26221c")))
-	mesh.surface_set_material(1, _material("plate_ink", Color("#e8e0c4"), 0.25))
+	mesh.surface_set_material(1, _material("plate_ink", Color("#bdb297"), 0.05))
 	var result: MeshInstance3D = _instance("Plates", mesh)
 	result.set_meta("faces", picks)
 	result.set_meta("text", [plate_text(plan.coord.x), plate_text(plan.coord.y)])
