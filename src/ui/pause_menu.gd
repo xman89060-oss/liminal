@@ -66,7 +66,8 @@ func open() -> void:
 	if is_open:
 		return
 	is_open = true
-	_recapture = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	# Player 可能在同一個 Esc 事件先放開滑鼠，所以也看上一影格的狀態
+	_recapture = _was_captured or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_show(true)
 	opened.emit()
@@ -96,7 +97,6 @@ func _process(_delta: float) -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if _was_captured and not captured and not is_open:
 		open()
-		_recapture = true
 		_unlocked_at = Time.get_ticks_msec()
 	_was_captured = captured
 

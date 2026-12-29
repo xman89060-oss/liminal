@@ -110,3 +110,13 @@ func test_pause_open_close_and_quit() -> String:
 	if still_open or events != ["opened", "closed", "opened", "quit"]:
 		return "事件順序錯誤：%s" % str(events)
 	return ""
+
+
+## Player 收到 Esc 時會先放開滑鼠；選單仍要記得原本是鎖定的，關閉後才能還原。
+func test_pause_remembers_capture_released_by_player() -> String:
+	var pause: PauseMenu = PAUSE.instantiate()
+	pause._was_captured = true
+	pause.open()
+	var recapture: bool = pause._recapture
+	pause.free()
+	return "" if recapture else "忘了原本的滑鼠鎖定"
