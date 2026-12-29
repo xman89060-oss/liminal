@@ -16,20 +16,22 @@
 | 外觀 | `src/visual/level_look.gd` `LevelLook` | `static create(level: Dictionary) -> LevelLook`；`material(surface: String) -> Material`（同名回傳同一實例）；`environment(zone: Dictionary) -> Environment`；`lamp_mesh() -> Mesh` |
 | 房間 | `src/build3d/room_builder.gd` `RoomBuilder` | `static build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D`（整個 chunk 的牆、地、頂、碰撞）；`static lamps(plan, level) -> PackedVector3Array` |
 | 裝飾 | 見下表 | 一律 `static build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D`，沒有內容時回傳 `null` |
-| 玩家 | `src/player/player.tscn` `Player` | `peer_id: int = 1`；`water_depth: float`；`look_sensitivity: float = 1.0`（滑鼠與觸控轉視角的倍率）；`set_input_enabled(on: bool)`；signal `stepped(surface: String)`；加入群組 `players` |
-| 串流 | `src/stream/chunk_streamer.gd` `ChunkStreamer`（Node3D） | `setup(world_seed: int, level_id: String)`；`set_viewers(positions: Dictionary)`（peer_id -> Vector3）；`is_ready_at(position: Vector3) -> bool`；signal `chunk_ready(coord: Vector2i)` |
+| 玩家 | `src/player/player.tscn` `Player` | `peer_id: int = 1`；`water_depth: float`；`look_sensitivity: float = 1.0`（滑鼠與觸控轉視角的倍率）；`set_input_enabled(on: bool)`；signal `stepped(surface: String)`；加入群組 `players`；相機節點 `Head/Camera` |
+| 串流 | `src/stream/chunk_streamer.gd` `ChunkStreamer`（Node3D） | `setup(world_seed: int, level_id: String)`；`set_viewers(positions: Dictionary)`（peer_id -> Vector3）；`is_ready_at(position: Vector3) -> bool`；`step()`（做一個影格的工作量，載入黑幕下可多呼叫）；`look_factory`（`setup` 前可換）；signal `chunk_ready(coord: Vector2i)` |
 | 聲音 | `src/audio/ambient_audio.gd` `AmbientAudio`（Node） | `play_level(level: Dictionary)`；`footstep(surface: String)` |
 | 狀態 | `src/state/world_state.gd` `WorldState`（RefCounted） | `set_value(key: String, value: Variant)`；`get_value(key: String, fallback: Variant = null) -> Variant`；`to_dict()`；`from_dict(data: Dictionary)`；signal `changed(key: String, value: Variant)`；key 格式 `L0/x/z/名稱` |
 | 存檔 | `src/state/save_game.gd` `SaveGame` | `static write(data: Dictionary) -> bool`；`static read() -> Dictionary`（沒有存檔時為空） |
 | 選單 | `src/ui/main_menu.tscn` `MainMenu` | signal `start_requested(world_seed: int, resume: bool)` |
+| 除錯面板 | `src/debug/debug_panel.gd` `DebugPanel` | `setup(world_seed: int, level_id: String)`（開始與換世界後呼叫）；signal `teleport_requested(peer_id: int, level_id: String, position: Vector3, yaw: float)`；不更動滑鼠鎖定 |
+| 結局 | `src/ending/ending_screen.tscn` `EndingScreen` | `set_world_seed(world_seed: int)`；signal `restart_requested(world_seed: int)`、`quit_requested`；加入場景時清掉存檔，須先停掉遊戲世界 |
 
 | 裝飾模組 | 檔案 | 依據 |
 |---|---|---|
 | 家具 `PropBuilder` | `src/props/prop_builder.gd` | `RoomLayout` 的 `blocks`、`aisles` 與房間 id |
 | 水 `WaterBuilder` | `src/water/water_builder.gd` | 房間的 `water` 深度；水域為第 3 層 Area3D，進出時設定玩家 `water_depth` |
 | 通道 `PassageBuilder` | `src/passage/passage_builder.gd` | `plan.passage_*`；內含 `PassageTrigger`，signal `entered(peer_id: int, plan: ChunkPlan)`，並加入群組 `passages` |
-| 門牌與線索 `ClueBuilder` | `src/clue/clue_builder.gd` | `plan.coord`、`plan.clue_*`、`EscapePlan` |
+| 門牌與線索 `ClueBuilder` | `src/clue/clue_builder.gd` | `plan.coord`、`plan.clue_*`、`EscapePlan`；開始、讀檔、換種子時先呼叫 `static setup(world_seed: int)`，否則只有門牌 |
 
 牆體障礙物（`pillars`、`stubs`、`partitions`）由 `RoomBuilder` 建立，`blocks`、`aisles` 由 `PropBuilder` 建立，兩者都要有碰撞。
 
-`src/game/`（只有整合任務可改）：`game.tscn` 把以上模組組合起來，負責切換世界。
+`src/game/`（只有整合任務可改）：`game.tscn` 把以上模組組合起來，在主選單、`GameWorld`、結局畫面之間切換。`GameWorld` 負責切換世界：`travel(level_id, chunk, pose)`；signal `quit_requested`、`escaped(world_seed: int)`。

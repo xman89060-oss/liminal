@@ -1,5 +1,5 @@
 extends RefCounted
-## 整合層的純邏輯：出生點、邊界外牆、讀檔位置。
+## 整合層：出生點、讀檔位置、通道切換世界、逃脫。
 
 const SEEDS: Array[int] = [1, 2, 7, 12345, 999999999]
 
@@ -26,37 +26,116 @@ func test_spawn_is_clear_and_deterministic() -> String:
 	return ""
 
 
-func test_seal_covers_every_border_opening() -> String:
-	var plan: ChunkPlan = _plan(1)
-	var level: Dictionary = LevelData.level("L0")
-	var seals: Array[AABB] = ChunkSpace.new(plan, level).seal_boxes()
-	var cell: float = level["cell_size"]
-	var found: int = 0
-	for key: Vector3i in plan.openings:
-		var next: Vector2i = Vector2i(key.x, key.y) + MapGenerator.STEP[key.z]
-		if Rect2i(0, 0, MapGenerator.SIZE, MapGenerator.SIZE).has_point(next):
-			continue
-		found += 1
-		# 開口外側一點點、眼睛高度的位置必須在外牆裡
-		var step: Vector2 = Vector2(MapGenerator.STEP[key.z])
-		var mid: Vector2 = (Vector2(key.x, key.y) + Vector2(0.5, 0.5) + step * 0.5) * cell + step * 0.05
-		var probe: Vector3 = Vector3(mid.x, 1.65, mid.y)
-		if not seals.any(func(bounds: AABB) -> bool: return bounds.has_point(probe)):
-			return "邊界開口 %s 沒有封住" % key
-	return "" if found > 0 else "這個種子沒有邊界開口，測試無效"
+func test_spawn_works_in_any_chunk_and_avoids_passage_room() -> String:
+	for level_id: String in LevelData.ids():
+		var level: Dictionary = LevelData.level(level_id)
+		var generator: MapGenerator = LevelData.generator(7, level_id)
+		var plan: ChunkPlan = generator.generate(generator.passage_chunk_for(Vector2i(-9, 4)))
+		var space: ChunkSpace = ChunkSpace.new(plan, level)
+		var spawn: Vector3 = space.spawn_position()
+		if not space.is_clear(spawn, ChunkSpace.PLAYER_RADIUS):
+			return "%s 的落點卡在牆或家具裡：%s" % [level_id, spawn]
+		if ChunkSpace.chunk_at(spawn, level) != plan.coord:
+			return "%s 的落點不在指定的 chunk" % level_id
+		var cell: Vector3 = (spawn - space.origin) / float(level["cell_size"])
+		if plan.rooms[plan.passage_room].rect.has_point(Vector2i(floori(cell.x), floori(cell.z))):
+			return "%s 的落點在通道房間裡" % level_id
+	return ""
 
 
 func test_saved_position_is_restored_only_if_standable() -> String:
-	var space: ChunkSpace = _space(1)
-	var spawn: Vector3 = space.spawn_position()
-	var moved: Vector3 = spawn + Vector3(0.2, 0, 0.1)
-	var pose: Dictionary = GameWorld.start_pose(space, {"players": {1: {"position": moved, "yaw": 1.25}}}, 1)
-	if pose["position"] != moved or pose["yaw"] != 1.25:
-		return "沒有回到存檔位置：%s" % pose
-	for bad: Vector3 in [Vector3(-5, 0, 5), Vector3(5, -20, 5), Vector3(0.05, 0, 0.05)]:
-		pose = GameWorld.start_pose(space, {"players": {1: {"position": bad}}}, 1)
-		if pose["position"] != spawn:
-			return "無法站立的存檔位置應回出生點：%s" % bad
-	if GameWorld.start_pose(space, {}, 1)["position"] != spawn:
-		return "新局應在出生點"
+	var level: Dictionary = LevelData.level("L0")
+	for coord: Vector2i in [Vector2i.ZERO, Vector2i(-3, 5)]:
+		var space: ChunkSpace = ChunkSpace.new(LevelData.generator(1, "L0").generate(coord), level)
+		var spawn: Vector3 = space.spawn_position()
+		var moved: Vector3 = spawn + Vector3(0.2, 0, 0.1)
+		var pose: Dictionary = GameWorld.start_pose(space, {"position": moved, "yaw": 1.25})
+		if pose["position"] != moved or pose["yaw"] != 1.25:
+			return "chunk %s 沒有回到存檔位置：%s" % [coord, pose]
+		for bad: Vector3 in [space.origin + Vector3(-5, 0, 5), space.origin + Vector3(5, -20, 5), space.origin + Vector3(0.05, 0, 0.05)]:
+			if GameWorld.start_pose(space, {"position": bad})["position"] != spawn:
+				return "無法站立的存檔位置應回落點：%s" % bad
+		if GameWorld.start_pose(space, {})["position"] != spawn:
+			return "沒有存檔位置時應在落點"
 	return ""
+
+
+## 不放進場景樹，手動推進影格走完整個流程：開局、傳送到通道旁、走進通道、讀檔、逃脫。
+func test_passage_switches_world_and_save_resumes_there() -> String:
+	var original: String = SaveGame.path
+	SaveGame.path = "user://test_game_save.dat"
+	var world: GameWorld = GameWorld.new()
+	world.start(5)
+	var result: String = _journey(world)
+	world.free()
+	DirAccess.remove_absolute(SaveGame.path)
+	SaveGame.path = original
+	return result
+
+
+func _journey(world: GameWorld) -> String:
+	if not _settle(world) or world.level_id != "L0":
+		return "開局沒有載入完成"
+	var player: Player = world.players[1]
+	if ChunkSpace.chunk_at(player.position, LevelData.level("L0")) != Vector2i.ZERO or not world.streamer.is_ready_at(player.position):
+		return "開局應站在已建好的起點 chunk"
+
+	var target: Dictionary = DebugTeleport.to_passage(5, "L0", Vector2i.ZERO)
+	world.debug_panel.teleport_requested.emit(1, "L0", target["position"], target["yaw"])
+	if not _settle(world) or not player.position.is_equal_approx(target["position"]):
+		return "傳送到通道旁失敗：%s" % player.position
+	var trigger: PassageTrigger = null
+	for node: Node in world.streamer.find_children("*", "Area3D", true, false):
+		if node is PassageTrigger and (node as PassageTrigger).plan.coord == target["chunk"]:
+			trigger = node
+	if trigger == null or not trigger.entered.is_connected(world._on_passage):
+		return "通道的觸發區沒有接上"
+
+	var plan: ChunkPlan = trigger.plan
+	trigger.entered.emit(2, plan)
+	if world.is_busy():
+		return "別的玩家走進通道不應切換本機的世界"
+	trigger.entered.emit(1, plan)
+	if not world.is_busy():
+		return "走進通道沒有開始切換"
+	world.save_game()
+	if SaveGame.read()["level_id"] != "L0":
+		return "離開途中不應存下目的地或觸發區內的位置"
+	if not _settle(world):
+		return "切換世界沒有載入完成"
+	var level: Dictionary = LevelData.level(plan.passage_to)
+	var arrival: Vector2i = LevelData.generator(5, "L0").arrival_chunk(plan.coord, plan.passage_to)
+	if world.level_id != plan.passage_to or ChunkSpace.chunk_at(player.position, level) != arrival:
+		return "應抵達 %s 的 chunk %s，實際在 %s %s" % [plan.passage_to, arrival, world.level_id, player.position]
+	if not world.streamer.is_ready_at(player.position):
+		return "抵達後腳下的 chunk 沒有建好"
+	var saved: Dictionary = SaveGame.read()
+	if saved["level_id"] != plan.passage_to or saved["players"][1]["position"] != player.position:
+		return "抵達後沒有存檔"
+
+	var resumed: GameWorld = GameWorld.new()
+	resumed.start(5, saved)
+	var same: bool = _settle(resumed) and resumed.level_id == plan.passage_to and (resumed.players[1] as Player).position == player.position
+	resumed.free()
+	if not same:
+		return "讀檔沒有回到原處"
+
+	var escapes: Array[int] = []
+	world.escaped.connect(func(world_seed: int) -> void: escapes.append(world_seed))
+	plan.passage_to = "ESCAPE"
+	world._on_passage(1, plan)
+	for i: int in 20:
+		world.advance(0.1)
+	player.position.x += 1.0
+	world.save_game()
+	if escapes != [5] or SaveGame.read() != saved:
+		return "逃脫應發出一次 escaped，之後不再存檔：%s" % [escapes]
+	return ""
+
+
+func _settle(world: GameWorld) -> bool:
+	for i: int in 3000:
+		world.advance(0.1)
+		if not world.is_busy():
+			return true
+	return false
