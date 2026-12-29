@@ -12,5 +12,11 @@
 {"id":"L1_utility","footprint":[2,1],"sockets":["0,0,S,door","1,0,E,door"],"weight":8,"tags":["small"],"note":"機房"},
 {"id":"L1_flooded_hall","footprint":[8,8],"sockets":["2,0,N","5,0,N","7,2,E","7,5,E","2,7,S","5,7,S","0,2,W","0,5,W"],"weight":4,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.14},"note":"淺水覆蓋整層，倒影中多一排燈"},
 {"id":"L1_single_car","footprint":[6,6],"sockets":["2,0,N","5,3,E","3,5,S","0,2,W"],"weight":3,"tags":["landmark"],"note":"空曠中央只有一個停車格被照亮"},
+{"id":"L1_colonnade","footprint":[8,2],"sockets":["0,0,W,wide","0,1,W,wide","7,0,E,wide","7,1,E,wide","3,0,N","4,1,S"],"weight":7,"tags":["corridor"],"layout":"pillars","params":{"width":0.12},"note":"單排柱把長廳分成兩條道，隔著柱列看得到另一側"},
+{"id":"L1_shear_walls","footprint":[5,4],"sockets":["0,0,N,wide","2,0,N,wide","4,0,N,wide","4,1,E,wide","4,2,E,wide","0,3,S,wide","2,3,S,wide","4,3,S,wide","0,1,W,wide","0,2,W,wide"],"weight":8,"tags":["open"],"layout":"stubs","params":{"density":0.4},"note":"開闊地面零星立著短牆，視線走幾步就被切一次"},
+{"id":"L1_vestibule","footprint":[1,3],"sockets":["0,0,N,door","0,2,S,door"],"weight":3,"tags":["corridor","small"],"note":"兩扇門夾著的窄長前室，從開闊處突然收緊"},
+{"id":"L1_parked_beds","footprint":[6,2],"sockets":["0,0,W,wide","0,1,W,wide","5,0,E,wide","5,1,E,wide","2,0,N","3,1,S"],"weight":3,"tags":["open"],"layout":"blocks","params":{"density":1,"width":0.45},"note":"每個車位中央都停著一張單人床，整齊得像有人分配過"},
+{"id":"L1_block_grid","footprint":[4,4],"sockets":["1,0,N,wide","3,0,N,wide","3,1,E,wide","3,3,E,wide","0,3,S,wide","2,3,S,wide","0,0,W,wide","0,2,W,wide"],"weight":3,"tags":["maze"],"layout":"pillars","params":{"width":0.6},"note":"巨大混凝土塊排成方陣，只剩筆直的窄縫可看可走"},
+{"id":"L1_double_height","footprint":[6,6],"sockets":["2,0,N,wide","3,0,N,wide","5,2,E,wide","5,3,E,wide","2,5,S,wide","3,5,S,wide","0,2,W,wide","0,3,W,wide"],"weight":2,"tags":["open","landmark"],"layout":"pillars","params":{"every":3,"width":0.2},"height_scale":2.2,"note":"天花板突然挑高到兩層樓，正中只有一根孤柱"},
 {"id":"L1_passage","footprint":[2,3],"sockets":["0,2,S,door","1,1,E,door"],"weight":1,"tags":["passage"],"note":"通往其他世界的小房間"}
 ]
