@@ -10,5 +10,11 @@
 {"id":"L6_cafeteria","footprint":[7,5],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","5,0,N","6,0,N","6,0,E","6,1,E","6,2,E","6,3,E","6,4,E","0,4,S","1,4,S","2,4,S","3,4,S","4,4,S","5,4,S","6,4,S","0,0,W","0,1,W","0,2,W","0,3,W","0,4,W"],"weight":5,"tags":["open"],"layout":"blocks","params":{"width":0.55,"density":0.8},"note":"長桌排到看不清的學生餐廳"},
 {"id":"L6_gym","footprint":[8,7],"sockets":["2,0,N","5,0,N","7,3,E","2,6,S","5,6,S","0,3,W"],"weight":3,"tags":["open","landmark"],"height_scale":2.5,"note":"球場線條多畫了一圈的體育館"},
 {"id":"L6_auditorium","footprint":[6,6],"sockets":["2,0,N","5,3,E","3,5,S","0,2,W"],"weight":2,"tags":["landmark"],"layout":"aisles","params":{"width":0.25},"height_scale":2.0,"note":"座椅面向一面空牆"},
+{"id":"L6_hall_bridge","footprint":[8,1],"sockets":["0,0,W","7,0,E"],"weight":7,"tags":["corridor"],"note":"兩棟之間的連通道，三十二公尺沒有一扇門"},
+{"id":"L6_hall_boards","footprint":[7,2],"sockets":["1,0,N,door","5,0,N,door","6,0,E","6,1,E","1,1,S,door","5,1,S,door","0,0,W","0,1,W"],"weight":9,"tags":["corridor"],"layout":"stubs","params":{"density":0.85},"note":"寬走廊不時伸出一截展示隔板，前方永遠只看得到一段"},
+{"id":"L6_breezeway","footprint":[5,3],"sockets":["0,0,N","2,0,N","4,0,N","4,0,E","4,1,E","4,2,E","0,2,S","2,2,S","4,2,S","0,0,W","0,1,W","0,2,W"],"weight":9,"tags":["open"],"layout":"pillars","params":{"width":0.14},"note":"細柱排列的穿堂，四面八方都像是大門口"},
+{"id":"L6_lockers_room","footprint":[4,3],"sockets":["0,0,N,door","3,0,N,door","3,1,E,door","0,2,S,door","3,2,S,door","0,1,W,door"],"weight":7,"tags":["maze"],"layout":"partitions","params":{"density":0.55},"note":"置物櫃與隔牆繞成的更衣室，每個轉角都像剛走過"},
+{"id":"L6_supply_room","footprint":[1,4],"sockets":["0,0,N,door","0,3,S,door"],"weight":2,"tags":["small"],"note":"兩排架子夾著的窄長器材室"},
+{"id":"L6_classroom_one_desk","footprint":[5,5],"sockets":["0,0,N,door","4,0,N,door","4,4,E,door","0,4,S,door","4,4,S,door","0,0,W,door"],"weight":3,"tags":["open"],"note":"放得下四間教室的空教室，只有正中一張亮著燈的課桌"},
 {"id":"L6_passage","footprint":[2,2],"sockets":["0,1,S,door","0,0,W,door"],"weight":1,"tags":["passage"],"note":"門縫透出不同顏色光線的儲藏室"}
 ]
