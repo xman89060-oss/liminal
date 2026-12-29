@@ -10,5 +10,5 @@ if ! command -v godot >/dev/null; then
     || { echo "Godot 安裝失敗，請檢查網路權限"; exit 0; }
   rm -rf "$T"
 fi
-cd "$CLAUDE_PROJECT_DIR" && godot --headless --no-header --import >/dev/null 2>&1
+cd "$(dirname "$0")/../.." && godot --headless --no-header --import >/dev/null 2>&1
 exit 0

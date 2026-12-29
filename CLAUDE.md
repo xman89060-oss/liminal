@@ -4,6 +4,7 @@
 Godot 4.8、GDScript。在雲端開發，輸出成網頁，用手機或電腦的瀏覽器遊玩。目前單人，未來最多 4 人連線。免費、非商業。
 
 ## 指令
+- 找不到 `godot` 指令時（雲端），先執行：`CLAUDE_CODE_REMOTE=true bash .claude/hooks/install_godot.sh`
 - 檢查（語法＋資料＋測試）：`godot --headless --no-header -s tools/check.gd`
 - 輸出俯視圖到 `build/`：`godot --headless --no-header -s tools/render_map.gd -- L0 種子 邊長 像素`
 - 新增 `class_name` 或資源後，先執行：`godot --headless --no-header --import`
