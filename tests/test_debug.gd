@@ -4,16 +4,18 @@ extends RefCounted
 const SEED: int = 7
 
 
-## 落點必須在該 chunk 內，且不在任何障礙物裡。
+## 落點必須在該 chunk 內，且不碰到任何實際有碰撞的牆或家具。
 func _problem(plan: ChunkPlan, level: Dictionary, position: Vector3) -> String:
 	if DebugTeleport.chunk_of(position, level) != plan.coord:
 		return "不在 chunk %s 內" % str(plan.coord)
-	var cell: float = level["cell_size"]
-	var point: Vector2 = Vector2(position.x, position.z) / cell - Vector2(plan.coord * MapGenerator.SIZE)
-	var at: Vector2i = DebugTeleport.cell_of(position, level)
-	for rect: Rect2 in RoomLayout.build(plan.rooms[plan.room_at(at.x, at.y)]):
-		if rect.grow(0.3 / cell).has_point(point):
-			return "卡在障礙物裡 %s" % str(position)
+	var local: Vector2 = Vector2(position.x, position.z) - Vector2(plan.coord * MapGenerator.SIZE) * float(level["cell_size"])
+	var boxes: Array[AABB] = []
+	for box: WallBoxes.Box in WallBoxes.walls(plan, level) + WallBoxes.obstacles(plan, level):
+		boxes.append(box.aabb)
+	boxes.append_array(PropBuilder.collect(plan, level).solids)
+	for box: AABB in boxes:
+		if box.position.y < 1.75 and box.end.y > 0.05 and Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(0.3).has_point(local):
+			return "卡在牆或家具裡 %s" % str(position)
 	return ""
 
 
@@ -28,12 +30,17 @@ func test_chunk_and_cell_of_negative_position() -> String:
 func test_landing_is_clear_in_every_world() -> String:
 	for id: String in LevelData.ids():
 		var level: Dictionary = LevelData.level(id)
-		var generator: MapGenerator = LevelData.generator(SEED, id)
-		for coord: Vector2i in [Vector2i.ZERO, Vector2i(-3, 5), Vector2i(40, -41)]:
-			var target: Dictionary = DebugTeleport.to_chunk(SEED, id, coord)
-			var problem: String = _problem(generator.generate(coord), level, target["position"])
-			if not problem.is_empty():
-				return "%s: %s" % [id, problem]
+		for world_seed: int in [1, SEED]:
+			var generator: MapGenerator = LevelData.generator(world_seed, id)
+			var targets: Array[Dictionary] = [DebugTeleport.to_clue(world_seed, id, Vector2i.ZERO)]
+			for coord: Vector2i in [Vector2i.ZERO, Vector2i(-3, 5), Vector2i(40, -41)]:
+				targets.append(DebugTeleport.to_chunk(world_seed, id, coord))
+			for target: Dictionary in targets:
+				if target.is_empty():
+					continue
+				var problem: String = _problem(generator.generate(target["chunk"]), level, target["position"])
+				if not problem.is_empty():
+					return "%s 種子 %d: %s" % [id, world_seed, problem]
 	return ""
 
 

@@ -6,8 +6,13 @@ extends RefCounted
 ## 落點離障礙物的距離：玩家半徑 0.3 公尺再留一點餘裕
 const CLEARANCE: float = 0.35
 const LIFT: float = 0.05
-## 一格內依序嘗試的站立點：中央被家具佔住時改站邊上
-const SPOTS: Array[Vector2] = [Vector2(0.5, 0.5), Vector2(0.5, 0.15), Vector2(0.5, 0.85), Vector2(0.15, 0.5), Vector2(0.85, 0.5)]
+const HEIGHT: float = 1.75
+## 一格內依序嘗試的站立點：中央被家具佔住時往邊上找，大型家具旁只剩格線附近站得下
+const SPOTS: Array[Vector2] = [
+	Vector2(0.5, 0.5), Vector2(0.5, 0.15), Vector2(0.5, 0.85), Vector2(0.15, 0.5), Vector2(0.85, 0.5),
+	Vector2(0.5, 0.02), Vector2(0.5, 0.98), Vector2(0.02, 0.5), Vector2(0.98, 0.5),
+	Vector2(0.02, 0.02), Vector2(0.98, 0.02), Vector2(0.02, 0.98), Vector2(0.98, 0.98),
+]
 
 
 static func chunk_of(position: Vector3, level: Dictionary) -> Vector2i:
@@ -37,13 +42,14 @@ static func to_passage(world_seed: int, level_id: String, from: Vector2i) -> Dic
 		return {}
 	var room: ChunkPlan.PlacedRoom = plan.rooms[plan.passage_room]
 	var inside: Rect2i = Rect2i(0, 0, MapGenerator.SIZE, MapGenerator.SIZE)
+	var blocked: Array[Rect2] = _blocked(plan, level_id)
 	for opening: Vector3i in plan.openings:
 		var inner: Vector2i = Vector2i(opening.x, opening.y)
 		var step: Vector2i = MapGenerator.STEP[opening.z]
 		var outer: Vector2i = inner + step
 		if not room.rect.has_point(inner) or room.rect.has_point(outer) or not inside.has_point(outer):
 			continue
-		var point: Vector2 = _spot(plan, level_id, outer)
+		var point: Vector2 = _spot(blocked, level_id, outer)
 		if point != Vector2.INF:
 			# yaw 0 面向 -Z；要面向 -step（回頭看門）
 			return _result(plan, level_id, point, atan2(step.x, step.y))
@@ -76,20 +82,35 @@ static func _near(plan: ChunkPlan, level_id: String, target: Vector2i) -> Dictio
 		var da: int = (a - target).length_squared()
 		var db: int = (b - target).length_squared()
 		return da < db if da != db else a < b)
+	var blocked: Array[Rect2] = _blocked(plan, level_id)
 	for cell: Vector2i in cells:
-		var point: Vector2 = _spot(plan, level_id, cell)
+		var point: Vector2 = _spot(blocked, level_id, cell)
 		if point != Vector2.INF:
 			return _result(plan, level_id, point, 0.0)
 	return {}
 
 
+## 玩家身高範圍內有碰撞的牆與家具，投影到地面並加上玩家半徑（chunk 本地，公尺）。
+## 直接向建造模組要碰撞盒：家具實際占地比 RoomLayout 的矩形大。
+static func _blocked(plan: ChunkPlan, level_id: String) -> Array[Rect2]:
+	var level: Dictionary = LevelData.level(level_id)
+	var boxes: Array[AABB] = []
+	for box: WallBoxes.Box in WallBoxes.walls(plan, level) + WallBoxes.obstacles(plan, level):
+		boxes.append(box.aabb)
+	boxes.append_array(PropBuilder.collect(plan, level).solids)
+	var out: Array[Rect2] = []
+	for box: AABB in boxes:
+		if box.position.y < HEIGHT and box.end.y > LIFT:
+			out.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(CLEARANCE))
+	return out
+
+
 ## cell 內可站立的點（cell 單位，chunk 原點）；整格被佔住時回傳 Vector2.INF。
-static func _spot(plan: ChunkPlan, level_id: String, cell: Vector2i) -> Vector2:
-	var radius: float = CLEARANCE / float(LevelData.level(level_id)["cell_size"])
-	var blocks: Array[Rect2] = RoomLayout.build(plan.rooms[plan.room_at(cell.x, cell.y)])
+static func _spot(blocked: Array[Rect2], level_id: String, cell: Vector2i) -> Vector2:
+	var size: float = LevelData.level(level_id)["cell_size"]
 	for offset: Vector2 in SPOTS:
 		var point: Vector2 = Vector2(cell) + offset
-		if not blocks.any(func(rect: Rect2) -> bool: return rect.grow(radius).has_point(point)):
+		if not blocked.any(func(rect: Rect2) -> bool: return rect.has_point(point * size)):
 			return point
 	return Vector2.INF
 
