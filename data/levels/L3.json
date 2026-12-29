@@ -3,7 +3,7 @@
   "name": "泳池",
   "cell_size": 5,
   "height": 4,
-  "theme": {"wall": "#dfe9e8", "floor": "#a9cfd0", "ceiling": "#eef4f2", "light": "#f4fbff", "light_energy": 1.0, "flicker_rate": 0, "fog_density": 0.048, "hum_db": -36, "hum_hz": 100, "air_db": -16, "step_db": -6, "step_hardness": 1.0},
+  "theme": {"wall": "#dfe9e8", "floor": "#a9cfd0", "ceiling": "#eef4f2", "light": "#f4fbff", "light_energy": 1.0, "flicker_rate": 0, "fog_density": 0.048, "hum_db": -36, "hum_hz": 100, "air_db": -16, "step_db": -6, "step_hardness": 1.0, "reverb": 0.9, "water_db": -18, "events": [{"sound": "drip", "db": -18, "gap": [4, 11]}]},
   "border_openings": [4, 7],
   "border_type": "open",
   "loop_rate": 0.45,

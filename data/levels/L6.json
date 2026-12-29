@@ -3,7 +3,7 @@
   "name": "學校",
   "cell_size": 4,
   "height": 3.2,
-  "theme": {"wall": "#a9b98f", "floor": "#9c8f78", "ceiling": "#d9d8cc", "light": "#fff8e0", "light_energy": 0.9, "flicker_rate": 0.03, "fog_density": 0.055, "hum_db": -34, "hum_hz": 240, "air_db": -28, "step_db": -6, "step_hardness": 0.8},
+  "theme": {"wall": "#a9b98f", "floor": "#9c8f78", "ceiling": "#d9d8cc", "light": "#fff8e0", "light_energy": 0.9, "flicker_rate": 0.03, "fog_density": 0.055, "hum_db": -34, "hum_hz": 240, "air_db": -28, "step_db": -6, "step_hardness": 0.8, "reverb": 0.65, "events": [{"sound": "bell", "db": -16, "gap": [25, 60]}]},
   "border_openings": [3, 6],
   "border_type": "open",
   "loop_rate": 0.25,
