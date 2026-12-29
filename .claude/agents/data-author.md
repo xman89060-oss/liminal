@@ -1,8 +1,8 @@
 ---
 name: data-author
-description: 依固定格式批次撰寫 data/ 的房間、樓層參數。內容由自動檢查把關，用低成本模型即可。
+description: 依固定格式批次撰寫 data/ 的房間、樓層參數。內容由自動檢查把關。
 tools: Read, Write, Edit, Grep, Glob, Bash
-model: haiku
+model: sonnet
 maxTurns: 40
 ---
 

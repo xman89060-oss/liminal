@@ -2,7 +2,7 @@
 name: researcher
 description: 查詢 Godot 官方文件、技術做法，或後室的設定與授權。需要讀多個網頁時使用，只回傳精簡結論。
 tools: WebSearch, WebFetch
-model: haiku
+model: sonnet
 omitClaudeMd: true
 maxTurns: 15
 ---
