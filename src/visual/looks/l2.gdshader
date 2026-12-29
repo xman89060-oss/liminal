@@ -120,7 +120,9 @@ float mirrored_lamp(vec3 p, vec3 view, vec2 ripple, float height, float time) {
 }
 
 void fragment() {
-	vec3 facing = abs(world_normal);
+	// 內插後的法線長度不是 1（平滑法線的圓管在面中央會偏短）
+	vec3 normal = normalize(world_normal);
+	vec3 facing = abs(normal);
 	bool is_wall = facing.y <= 0.5;
 	vec2 plane = world_position.xz;
 	if (is_wall) {
@@ -154,7 +156,7 @@ void fragment() {
 	float height = lamp_height;
 	float occlusion = 1.0;
 	if (occlusion_size > 0.0) {
-		vec2 offset = is_wall || rounded ? world_normal.xz * 0.45 : vec2(0.0);
+		vec2 offset = is_wall || rounded ? normal.xz * 0.45 : vec2(0.0);
 		vec2 map_uv = (local_position.xz + offset) / occlusion_size;
 		vec2 sharp = textureLod(occlusion_map, map_uv, 0.0).rg;
 		float solid = 0.5 * (sharp.r + textureLod(occlusion_map, map_uv, 1.0).r);
@@ -197,7 +199,7 @@ void fragment() {
 		color *= 1.0 - 0.4 * leak;
 		shine = max(shine, leak * 0.35);
 		color *= 1.0 - 0.45 * (1.0 - smoothstep(0.02, 0.1 + 0.3 * peel, world_position.y));
-	} else if (kind == FLOOR && world_normal.y > 0.5) {
+	} else if (kind == FLOOR && normal.y > 0.5) {
 		float blotch = texture(grime_map, world_position.xz / 8.0).r + ragged * 0.09;
 		color *= 1.0 - 0.35 * smoothstep(0.4, 0.75, texture(grime_map, world_position.zx / 3.3).r);
 		wet = smoothstep(0.565, 0.61, blotch);
@@ -211,7 +213,7 @@ void fragment() {
 		float broad = blend_grime(world_position, weight, pipe ? 1.9 : 1.3);
 		float fine = blend_grime(world_position + 3.7, weight, 0.33);
 		// 水氣聚在下側，鏽得比較兇
-		float field = broad + (fine - 0.5) * 0.5 - 0.05 * world_normal.y;
+		float field = broad + (fine - 0.5) * 0.5 - 0.05 * normal.y;
 		float halo = pipe ? smoothstep(0.38, 0.66, field) : 0.6 * smoothstep(0.58, 0.8, field);
 		float core = pipe ? smoothstep(0.56, 0.72, field) : 0.7 * smoothstep(0.72, 0.84, field);
 		float grain = dot(texel, vec3(0.333)) * SHADE_GAIN;
@@ -224,21 +226,21 @@ void fragment() {
 		shine *= 1.0 - 0.85 * core - 0.3 * halo * (1.0 - core);
 		pitted = core + 0.3 * halo;
 		// 朝上的面積著灰，不反光
-		float dust = smoothstep(0.45, 0.95, world_normal.y) * smoothstep(0.3, 0.7, broad + ragged * 0.4);
+		float dust = smoothstep(0.45, 0.95, normal.y) * smoothstep(0.3, 0.7, broad + ragged * 0.4);
 		color *= mix(vec3(1.0), vec3(0.66, 0.62, 0.56), dust);
 		shine *= 1.0 - 0.6 * dust;
 		color *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.3, world_position.y));
 	}
-	vec3 bumped = bump_normal(world_normal, slope + bumps * detail_strength * (1.0 + 2.5 * pitted));
+	vec3 bumped = bump_normal(normal, slope + bumps * detail_strength * (1.0 + 2.5 * pitted));
 	// 光澤不均
 	shine *= 0.3 + 1.4 * smoothstep(0.35, 0.7, texture(grime_map, (plane + 3.1) / 1.7).r);
 
 	vec3 view = normalize(CAMERA_POSITION_WORLD - world_position);
 	vec3 toward;
-	vec2 lit = lamp_light(world_position, world_normal, bumped, view, height, TIME, toward);
+	vec2 lit = lamp_light(world_position, normal, bumped, view, height, TIME, toward);
 	float amount = lamp_strength * lit.x;
 	color *= mix(shadow_tint, lamp_color, clamp(amount * 1.3, 0.0, 1.0)) * (fill_light + amount);
-	color *= relief_shade(world_normal, bumped, toward);
+	color *= relief_shade(normal, bumped, toward);
 	color += lamp_color * (shine * lit.y);
 	color *= shade * occlusion;
 	if (wet > 0.0) {

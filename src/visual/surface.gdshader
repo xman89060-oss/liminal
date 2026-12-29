@@ -114,7 +114,9 @@ float blend_grime(vec3 p, vec3 weight, float scale) {
 }
 
 void fragment() {
-	vec3 facing = abs(world_normal);
+	// 內插後的法線長度不是 1（平滑法線的圓管在面中央會偏短）
+	vec3 normal = normalize(world_normal);
+	vec3 facing = abs(normal);
 	bool is_wall = facing.y <= 0.5;
 	vec2 plane = vec2(world_position.x, -world_position.y);
 	if (!is_wall) {
@@ -145,13 +147,13 @@ void fragment() {
 			dot(texture(albedo_texture, uv + vec2(0.0, RELIEF_STEP)).rgb, vec3(0.333)) - here) * relief_strength;
 	}
 	slope += (texture(detail_map, plane / DETAIL_METERS).rg * 2.0 - 1.0) * detail_strength;
-	vec3 bumped = bump_normal(world_normal, slope);
+	vec3 bumped = bump_normal(normal, slope);
 
 	// 接觸陰影與天花板高度
 	float height = lamp_height;
 	float occlusion = 1.0;
 	if (occlusion_size > 0.0) {
-		vec2 offset = is_wall || rounded ? world_normal.xz * 0.5 : vec2(0.0);
+		vec2 offset = is_wall || rounded ? normal.xz * 0.5 : vec2(0.0);
 		vec2 map_uv = (local_position.xz + offset) / occlusion_size;
 		vec2 sharp = textureLod(occlusion_map, map_uv, 0.0).rg;
 		float solid = 0.5 * (sharp.r + textureLod(occlusion_map, map_uv, 1.0).r);
@@ -176,7 +178,7 @@ void fragment() {
 		ragged = texture(grime_map, (plane + vec2(world_position.y * 0.3)) / 0.8).r - 0.5;
 		if (rounded) {
 			color *= 1.0 - grime_strength * 0.35 * smoothstep(0.35, 0.75, blend_grime(world_position, weight, 1.3) + ragged * 0.25);
-		} else if (!is_wall && world_normal.y > 0.0) {
+		} else if (!is_wall && normal.y > 0.0) {
 			float blotch = texture(grime_map, world_position.xz / 11.0).r + ragged * 0.06;
 			wet = smoothstep(0.58, 0.76, blotch);
 			color *= 1.0 - grime_strength * (0.28 * wet + 0.14 * smoothstep(0.35, 0.65, texture(grime_map, world_position.zx / 3.7).r));
@@ -202,10 +204,10 @@ void fragment() {
 	if (lamp_strength > 0.0) {
 		vec3 view = normalize(CAMERA_POSITION_WORLD - world_position);
 		vec3 toward;
-		vec3 lit = lamp_light(world_position, world_normal, bumped, view, height, TIME, toward);
+		vec3 lit = lamp_light(world_position, normal, bumped, view, height, TIME, toward);
 		float amount = lamp_strength * lit.x;
 		color *= mix(shadow_tint, lamp_color, clamp(amount, 0.0, 1.0)) * (fill_light + amount);
-		color *= relief_shade(world_normal, bumped, toward);
+		color *= relief_shade(normal, bumped, toward);
 		color += lamp_color * (sheen * wet * lit.y);
 		float polished = mix(1.0, 0.25 + 1.5 * smoothstep(0.35, 0.7, texture(grime_map, (plane + 3.1) / 2.3).r), specular_variation);
 		color += lamp_color * (specular_amount * polished * lit.z);
