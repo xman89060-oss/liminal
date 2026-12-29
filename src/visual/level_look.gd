@@ -107,7 +107,8 @@ func _surface_material(surface: String, color: Color, foot_shade: float) -> Shad
 	var pattern: String = _pattern(surface)
 	var result: ShaderMaterial = ShaderMaterial.new()
 	result.shader = SURFACE_SHADER
-	result.set_shader_parameter("albedo_texture", LookTextures.create(pattern, color, "%s/%s" % [_id, surface]))
+	result.set_shader_parameter("albedo_texture", LookTextures.create(pattern, "%s/%s" % [_id, surface]))
+	result.set_shader_parameter("tint", color)
 	result.set_shader_parameter("tile_meters", LookTextures.TILE_METERS.get(pattern, 2.0))
 	result.set_shader_parameter("foot_shade", foot_shade)
 	return result

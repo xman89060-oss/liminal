@@ -1,5 +1,10 @@
 extends RefCounted
 ## 用程式產生可無縫重複的材質貼圖。同樣的輸入永遠得到同樣的像素。
+## 貼圖只存明暗與泛黃，不含表面顏色（由 shader 的 tint 相乘），換色不必重新產生。
+## 產生一次要數十毫秒，所以整個程式共用快取。
+
+## 明暗倍率會超過 1，貼圖存「倍率 / RANGE」。與 surface.gdshader 的 SHADE_GAIN 一致。
+const RANGE: float = 1.5
 
 ## 圖樣名稱 -> 貼圖一次重複涵蓋的公尺數
 const TILE_METERS: Dictionary = {
@@ -12,7 +17,18 @@ const TILE_METERS: Dictionary = {
 const SIZES: Dictionary = {"grain": 128, "wallpaper": 256, "carpet": 256, "ceiling_tiles": 256}
 
 
-static func create(pattern: String, color: Color, seed_text: String) -> ImageTexture:
+static var _cache: Dictionary = {}
+
+
+static func create(pattern: String, seed_text: String) -> ImageTexture:
+	var key: String = pattern + "|" + seed_text
+	if not _cache.has(key):
+		_cache[key] = build(pattern, seed_text)
+	return _cache[key]
+
+
+## 不經快取。
+static func build(pattern: String, seed_text: String) -> ImageTexture:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = seed_text.hash()
 	var size: int = SIZES.get(pattern, 128)
@@ -45,9 +61,10 @@ static func create(pattern: String, color: Color, seed_text: String) -> ImageTex
 						factor -= 0.2
 				_:
 					factor = 1.0 + low * 0.1 + random.randf_range(-0.03, 0.03)
-			data[i] = clampi(roundi(color.r * factor * 255.0), 0, 255)
-			data[i + 1] = clampi(roundi(color.g * factor * (1.0 - warm * 0.12) * 255.0), 0, 255)
-			data[i + 2] = clampi(roundi(color.b * factor * (1.0 - warm * 0.4) * 255.0), 0, 255)
+			var stored: float = factor / RANGE * 255.0
+			data[i] = clampi(roundi(stored), 0, 255)
+			data[i + 1] = clampi(roundi(stored * (1.0 - warm * 0.12)), 0, 255)
+			data[i + 2] = clampi(roundi(stored * (1.0 - warm * 0.4)), 0, 255)
 			i += 3
 			at += 1
 	var image: Image = Image.create_from_data(size, size, false, Image.FORMAT_RGB8, data)
@@ -57,6 +74,9 @@ static func create(pattern: String, color: Color, seed_text: String) -> ImageTex
 
 ## 污漬分布圖，所有表面以不同比例取樣。
 static func grime(seed_text: String) -> ImageTexture:
+	var key: String = "grime|" + seed_text
+	if _cache.has(key):
+		return _cache[key]
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.seed = seed_text.hash() & 0x7fffffff
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -64,7 +84,8 @@ static func grime(seed_text: String) -> ImageTexture:
 	noise.fractal_octaves = 4
 	var image: Image = noise.get_seamless_image(256, 256)
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	_cache[key] = ImageTexture.create_from_image(image)
+	return _cache[key]
 
 
 static func _noise(size: int, seed_value: int, frequency: float) -> PackedByteArray:

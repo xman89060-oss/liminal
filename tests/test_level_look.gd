@@ -1,15 +1,12 @@
 extends RefCounted
 
+const LookTextures: GDScript = preload("res://src/visual/look_textures.gd")
+
 const SURFACES: Array[String] = ["wall", "floor", "ceiling", "pillar", "prop", "trim", "water"]
 
 
 func _look(id: String) -> LevelLook:
 	return LevelLook.create(LevelData.level(id))
-
-
-func _pixels(look: LevelLook, surface: String) -> PackedByteArray:
-	var texture: ImageTexture = (look.material(surface) as ShaderMaterial).get_shader_parameter("albedo_texture")
-	return texture.get_image().get_data()
 
 
 func test_every_level_has_every_surface_and_reuses_instances() -> String:
@@ -25,9 +22,24 @@ func test_every_level_has_every_surface_and_reuses_instances() -> String:
 
 
 func test_textures_are_deterministic() -> String:
-	for surface: String in ["wall", "floor", "ceiling"]:
-		if _pixels(_look("L0"), surface) != _pixels(_look("L0"), surface):
-			return "%s 兩次產生的像素不同" % surface
+	for pattern: String in LookTextures.TILE_METERS:
+		if LookTextures.build(pattern, "x").get_image().get_data() != LookTextures.build(pattern, "x").get_image().get_data():
+			return "%s 兩次產生的像素不同" % pattern
+	return ""
+
+
+## 通道的錯色牆會在遊玩中建立新的 look，換色不可重新產生貼圖。
+func test_wall_colour_change_reuses_textures() -> String:
+	var level: Dictionary = LevelData.level("L0")
+	var altered: Dictionary = level.duplicate(true)
+	altered["theme"]["wall"] = "#336699"
+	var first: ShaderMaterial = LevelLook.create(level).material("wall")
+	var second: ShaderMaterial = LevelLook.create(altered).material("wall")
+	for key: String in ["albedo_texture", "grime_map"]:
+		if first.get_shader_parameter(key) != second.get_shader_parameter(key):
+			return "%s 沒有共用" % key
+	if first.get_shader_parameter("tint") == second.get_shader_parameter("tint"):
+		return "顏色沒有改變"
 	return ""
 
 

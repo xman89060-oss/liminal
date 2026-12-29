@@ -4,11 +4,15 @@ render_mode diffuse_lambert, specular_disabled;
 // 燈光、污漬、鏡頭效果預設關閉，由各世界的 looks 檔開啟。
 #include "res://src/visual/lamps.gdshaderinc"
 
+// 貼圖存「明暗倍率 / 1.5」（look_textures.gd 的 RANGE）。
+// Compatibility 渲染器讓自訂 shader 直接以 sRGB 值運算，所以乘回 1.5 即可。
+const float SHADE_GAIN = 1.5;
 // occlusion_map 的 G 通道 = 天花板高度 / CEILING_RANGE（與 occlusion_map.gd 一致）
 const float CEILING_RANGE = 16.0;
 
 uniform sampler2D albedo_texture : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float tile_meters = 2.0;
+uniform vec3 tint : source_color = vec3(1.0);
 // 牆腳變暗的程度，假的環境遮蔽
 uniform float foot_shade = 0.3;
 
@@ -99,7 +103,7 @@ void fragment() {
 		plane = vec2(world_position.z, -world_position.y);
 		shade = 0.82;
 	}
-	vec3 color = texture(albedo_texture, plane / tile_meters).rgb;
+	vec3 color = texture(albedo_texture, plane / tile_meters).rgb * tint * SHADE_GAIN;
 
 	// 接觸陰影與天花板高度
 	float height = lamp_height;

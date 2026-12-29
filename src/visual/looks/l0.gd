@@ -1,8 +1,6 @@
 extends LevelLook
 ## L0 黃廳：褪色壁紙、潮濕地毯、泛黃礦纖天花板；日光燈的光斑、壞燈造成的暗處、底片感。
 
-var _grime: ImageTexture
-
 
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
@@ -25,8 +23,6 @@ func _pattern(surface: String) -> String:
 func _build_material(surface: String) -> Material:
 	var result: Material = super(surface)
 	if result is ShaderMaterial:
-		if _grime == null:
-			_grime = LookTextures.grime("L0/grime")
 		var params: Dictionary = {
 			"lamp_strength": 1.15,
 			"lamp_spacing": _cell,
@@ -36,7 +32,7 @@ func _build_material(surface: String) -> Material:
 			"lamp_color": _color("light", Color.WHITE),
 			"fill_light": 0.42,
 			"shadow_tint": Color(0.87, 0.85, 0.73),
-			"grime_map": _grime,
+			"grime_map": LookTextures.grime("L0/grime"),
 			"grime_strength": 0.3 if surface in ["prop", "trim"] else 0.85,
 			"sheen": 0.22,
 			"film": 0.8,
