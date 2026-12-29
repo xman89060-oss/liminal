@@ -10,9 +10,10 @@ Godot 4.8、GDScript。在雲端開發，輸出成網頁，用手機或電腦的
 - 新增 `class_name` 或資源後，先執行：`godot --headless --no-header --import`
 
 ## 目錄
-- `src/world/` 地圖生成｜`src/player/` 玩家｜`src/ui/` 介面｜`src/net/` 連線（M5 才建立）
+- `src/world/` 地圖生成（純資料）；其他 `src/` 模組與檔名見 `docs/interfaces.md`
 - `data/levels/` 世界（程式中稱 level）｜`data/rooms/` 房間模板｜`data/registry.json` 允許值清單
-- `docs/STATUS.md` 目前進度｜`docs/roadmap.md` 里程碑｜`docs/worldgen.md` 生成演算法｜`docs/maps.md` 各世界設計與連結｜`docs/design.md` 通道、線索、逃脫、操作
+- `docs/roadmap.md` 任務表｜`docs/interfaces.md` 模組介面｜`docs/workflow.md` 分派與合併規則｜`docs/STATUS.md` 進度
+- `docs/design.md` 通道、線索、逃脫、操作｜`docs/maps.md` 各世界設計｜`docs/worldgen.md` 生成演算法
 
 ## 不可違反的架構規則
 1. **決定性**：同一個 `(world_seed, level_id, chunk)` 永遠生成相同結果，不受造訪順序、時間、玩家數影響。世界生成禁用 `randi()`、`randf()`、`shuffle()`、`pick_random()` 等全域亂數，只用由座標雜湊建立的 `RandomNumberGenerator`。
@@ -25,7 +26,9 @@ Godot 4.8、GDScript。在雲端開發，輸出成網頁，用手機或電腦的
 5. **網頁限制**：只用 Compatibility 渲染；沒有執行緒，耗時工作要分散到多個影格；連線不可用 ENet；網頁沒有系統中文字型，要顯示中文須內附字型。觸控與鍵鼠都要能操作。
 
 ## 工作方式
-- 開始開發任務時先讀 `docs/STATUS.md`，其他文件需要時才讀。
+- 收到任務編號（如 `M1-B`）時使用 `next` skill。文件用 grep 取需要的段落，不要整份讀。
+- 多個工作階段同時開發：只改自己任務「範圍」內的檔案，不可更改介面。
+- 只負責分派的工作階段：依 `docs/workflow.md`，自己不寫程式。
 - 直接修改檔案。改完執行檢查，通過才算完成；失敗就修到通過。
 - 只做被要求的範圍。`rules`、`entities`、`interactions` 是預留欄位，未到對應里程碑不要實作。
 - 需求不明且做錯代價高時先問一個問題，其餘自行判斷並說明選擇。

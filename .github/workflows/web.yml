@@ -2,6 +2,9 @@ name: web
 on:
   push:
   workflow_dispatch:
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
 env:
   V: 4.8-stable
 jobs:

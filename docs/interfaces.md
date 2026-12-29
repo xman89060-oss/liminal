@@ -1,0 +1,35 @@
+# 模組介面
+
+所有任務依這份契約同時開發，不必等其他模組完成。需要對方時，在自己的測試場景用最簡單的替身。
+**不可自行更改介面**；真的必須改時，停下來回報，由整合任務修改。
+
+## 共通
+- 原點在 chunk 西北角地面；+X 東、+Z 南、+Y 上；單位公尺。chunk 邊長 = `16 × level.cell_size`。
+- 碰撞層：1 世界、2 玩家、3 觸發區。
+- 開口：`wide` 整格無牆；`open` 寬 80%、高到天花板；`door` 寬 1.2 m（不超過 cell 的 60%）、高 2.1 m。
+- `surface` 名稱：`wall`、`floor`、`ceiling`、`pillar`、`prop`、`trim`、`water`。
+- 每個 chunk 的預算：draw call 40 以內、三角形 3 萬以內。
+
+## 各模組
+| 模組 | 檔案 | 對外介面 |
+|---|---|---|
+| 外觀 | `src/visual/level_look.gd` `LevelLook` | `static create(level: Dictionary) -> LevelLook`；`material(surface: String) -> Material`（同名回傳同一實例）；`environment(zone: Dictionary) -> Environment`；`lamp_mesh() -> Mesh` |
+| 房間 | `src/build3d/room_builder.gd` `RoomBuilder` | `static build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D`（整個 chunk 的牆、地、頂、碰撞）；`static lamps(plan, level) -> PackedVector3Array` |
+| 裝飾 | 見下表 | 一律 `static build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D`，沒有內容時回傳 `null` |
+| 玩家 | `src/player/player.tscn` `Player` | `peer_id: int = 1`；`water_depth: float`；`set_input_enabled(on: bool)`；signal `stepped(surface: String)`；加入群組 `players` |
+| 串流 | `src/stream/chunk_streamer.gd` `ChunkStreamer`（Node3D） | `setup(world_seed: int, level_id: String)`；`set_viewers(positions: Dictionary)`（peer_id -> Vector3）；`is_ready_at(position: Vector3) -> bool`；signal `chunk_ready(coord: Vector2i)` |
+| 聲音 | `src/audio/ambient_audio.gd` `AmbientAudio`（Node） | `play_level(level: Dictionary)`；`footstep(surface: String)` |
+| 狀態 | `src/state/world_state.gd` `WorldState`（RefCounted） | `set_value(key: String, value: Variant)`；`get_value(key: String, fallback: Variant = null) -> Variant`；`to_dict()`；`from_dict(data: Dictionary)`；signal `changed(key: String, value: Variant)`；key 格式 `L0/x/z/名稱` |
+| 存檔 | `src/state/save_game.gd` `SaveGame` | `static write(data: Dictionary) -> bool`；`static read() -> Dictionary`（沒有存檔時為空） |
+| 選單 | `src/ui/main_menu.tscn` `MainMenu` | signal `start_requested(world_seed: int, resume: bool)` |
+
+| 裝飾模組 | 檔案 | 依據 |
+|---|---|---|
+| 家具 `PropBuilder` | `src/props/prop_builder.gd` | `RoomLayout` 的 `blocks`、`aisles` 與房間 id |
+| 水 `WaterBuilder` | `src/water/water_builder.gd` | 房間的 `water` 深度；水域為第 3 層 Area3D，進出時設定玩家 `water_depth` |
+| 通道 `PassageBuilder` | `src/passage/passage_builder.gd` | `plan.passage_*`；內含 `PassageTrigger`，signal `entered(peer_id: int, plan: ChunkPlan)`，並加入群組 `passages` |
+| 門牌與線索 `ClueBuilder` | `src/clue/clue_builder.gd` | `plan.coord`、`plan.clue_*`、`EscapePlan` |
+
+牆體障礙物（`pillars`、`stubs`、`partitions`）由 `RoomBuilder` 建立，`blocks`、`aisles` 由 `PropBuilder` 建立，兩者都要有碰撞。
+
+`src/game/`（只有整合任務可改）：`game.tscn` 把以上模組組合起來，負責切換世界。
