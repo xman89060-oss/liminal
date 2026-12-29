@@ -1,5 +1,5 @@
 extends RefCounted
-## 靠牆的置物櫃與架子，以及天花板管線。
+## 靠牆的置物櫃與架子（管線與閥門在 prop_plumbing.gd）。
 
 const PropBatch: GDScript = preload("res://src/props/prop_batch.gd")
 
@@ -73,17 +73,26 @@ static func _lockers(batch: PropBatch, length: float, missing: float, random: Ra
 	var step: float = length / count
 	var z: float = -WALL_GAP - depth * 0.5
 	var front: float = -WALL_GAP - depth - 0.004
+	# 底座內縮、櫃身抬高，頂蓋微微外凸
+	batch.box(Vector3(0, 0.035, z + 0.02), Vector3(length - 0.02, 0.07, depth - 0.06), "trim")
+	batch.soft(Vector3(0, height - 0.015, z - 0.008), Vector3(length, 0.03, depth + 0.016), "prop", 0.008)
 	for i: int in count:
 		var x: float = -length * 0.5 + (i + 0.5) * step
-		batch.box(Vector3(x, height * 0.5, z), Vector3(step - 0.02, height, depth))
+		batch.box(Vector3(x, height * 0.5 + 0.02, z), Vector3(step - 0.012, height - 0.1, depth))
 		if random.randf() < missing:
 			# 櫃門不見了：露出黑洞般的內部與一片層板
-			batch.plate(Vector3(x, height * 0.5, front), Vector2(step - 0.08, height - 0.12), -1)
+			batch.plate(Vector3(x, height * 0.5, front), Vector2(step - 0.08, height - 0.16), -1)
 			batch.plate(Vector3(x, 1.1, front - 0.002), Vector2(step - 0.08, 0.03), -1, "prop")
+			continue
+		var face: float = front
+		if batch.fine:
+			batch.box(Vector3(x, height * 0.5 + 0.02, front - 0.002), Vector3(step - 0.055, height - 0.16, 0.016))
+			face = front - 0.012
+			batch.box(Vector3(x + step * 0.28, 0.85, face - 0.012), Vector3(0.026, 0.14, 0.022), "trim")
 		else:
-			batch.plate(Vector3(x + step * 0.28, 0.85, front), Vector2(0.03, 0.16), -1)
-			for slot: int in 3:
-				batch.plate(Vector3(x, 1.3 - slot * 0.06, front), Vector2(step * 0.5, 0.018), -1)
+			batch.plate(Vector3(x + step * 0.28, 0.85, face), Vector2(0.03, 0.16), -1)
+		for slot: int in 3:
+			batch.plate(Vector3(x, 1.3 - slot * 0.06, face - 0.001), Vector2(step * 0.5, 0.018), -1)
 	return {"depth": depth, "height": height}
 
 
@@ -92,48 +101,21 @@ static func _shelf(batch: PropBatch, length: float, linen: bool, random: RandomN
 	var height: float = FIXTURE_HEIGHT
 	var z: float = -WALL_GAP - depth * 0.5
 	for x: float in [-1.0, 1.0]:
-		batch.box(Vector3(x * (length * 0.5 - 0.02), height * 0.5, z), Vector3(0.04, height, depth), "trim")
+		var end: float = x * (length * 0.5 - 0.02)
+		if not batch.fine:
+			batch.box(Vector3(end, height * 0.5, z), Vector3(0.04, height, depth), "trim")
+			continue
+		for side: float in [-1.0, 1.0]:
+			batch.pipe(Vector3(end, 0, z + side * (depth * 0.5 - 0.02)), Vector3(end, height, z + side * (depth * 0.5 - 0.02)), 0.018)
 	for y: float in [0.12, 0.57, 1.02, height - 0.03]:
-		batch.box(Vector3(0, y, z), Vector3(length, 0.035, depth))
+		batch.box(Vector3(0, y, z), Vector3(length, 0.025, depth))
+		if batch.fine:
+			batch.box(Vector3(0, y - 0.008, z - depth * 0.5 + 0.006), Vector3(length, 0.042, 0.012), "trim")
 		if not linen or y > 1.1:
 			continue
 		# 全是同一條毛巾：大小一致，只有疊數不同
 		for i: int in floori(length / 0.5):
 			var stack: float = 0.09 * random.randi_range(1, 4)
-			batch.box(Vector3(-length * 0.5 + 0.27 + i * 0.5, y + 0.02 + stack * 0.5, z), Vector3(0.36, stack, 0.3))
+			var x: float = -length * 0.5 + 0.27 + i * 0.5
+			batch.soft(Vector3(x, y + 0.012 + stack * 0.5, z), Vector3(0.36, stack, 0.3), "prop", 0.035)
 	return {"depth": depth, "height": height}
-
-
-## 沿房間長邊的天花板管線；高度在門框之上，不需要碰撞。
-static func pipes(batch: PropBatch, room: ChunkPlan.PlacedRoom, cell: float, ceiling: float, crossing: bool, random: RandomNumberGenerator) -> void:
-	var size: Vector2 = Vector2(room.rect.size) * cell
-	var start: Vector2 = Vector2(room.rect.position) * cell
-	var turned: bool = size.y > size.x
-	var length: float = maxf(size.x, size.y)
-	var span: float = minf(size.x, size.y)
-	var center: Vector2 = start + size * 0.5
-	batch.place(Vector3(center.x, 0, center.y), 1 if turned else 0)
-	var side: float = -1.0 if random.randi_range(0, 1) == 0 else 1.0
-	# 放在側邊，避開格子中央的燈
-	var z: float = side * (span * 0.5 - 0.22)
-	var runs: Array = [[z, ceiling - 0.12, 0.09], [z - side * 0.28, ceiling - 0.09, 0.05], [-z, ceiling - 0.14, 0.06]]
-	for i: int in runs.size():
-		if i == 2 and random.randf() < 0.5:
-			continue
-		var run: Array = runs[i]
-		batch.pipe(Vector3(-length * 0.5 + 0.02, run[1], run[0]), Vector3(length * 0.5 - 0.02, run[1], run[0]), run[2])
-	for i: int in roundi(length / cell):
-		batch.box(Vector3(-length * 0.5 + (i + 0.5) * cell, ceiling - 0.1, z - side * 0.13), Vector3(0.07, 0.2, 0.5), "trim")
-	if crossing:
-		for x: float in [-0.3, 0.25]:
-			var at: float = x * length * 0.5
-			batch.pipe(Vector3(at, ceiling - 0.2, -span * 0.5 + 0.02), Vector3(at, ceiling - 0.2, span * 0.5 - 0.02), 0.07)
-
-
-## 閥門間：貼牆的直管與轉輪，正面朝房內。
-static func valve(batch: PropBatch, ceiling: float) -> Dictionary:
-	var z: float = -WALL_GAP - 0.14
-	batch.pipe(Vector3(0, 0, z), Vector3(0, ceiling, z), 0.11, 8)
-	batch.pipe(Vector3(0, 1.1, z - 0.08), Vector3(0, 1.1, z - 0.2), 0.03, 6)
-	batch.pipe(Vector3(0, 1.1, z - 0.17), Vector3(0, 1.1, z - 0.22), 0.2, 8, "prop", true)
-	return {"depth": 0.36, "height": ceiling}

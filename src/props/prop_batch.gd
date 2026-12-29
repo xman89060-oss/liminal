@@ -2,9 +2,13 @@ extends RefCounted
 ## 累積家具的幾何與碰撞盒，同一種 surface 併成一個網格，讓整個 chunk 只多兩個 draw call。
 ## 座標為「目前擺放點」的區域座標：正面朝 -Z，facing 每加 1 順時針轉 90 度。
 
+const PropShapes: GDScript = preload("res://src/props/prop_shapes.gd")
+
 ## 視線高度約 1.65 m：高於此的頂面與低於此的底面永遠看不到，直接省略。
 const EYE_LOW: float = 1.6
 const EYE_HIGH: float = 1.75
+## soft() 的倒角達到此值才做完整圓角
+const FULL_ROUND: float = 0.04
 
 
 class Surface:
@@ -18,6 +22,8 @@ class Surface:
 var surfaces: Dictionary = {}
 ## chunk 座標的碰撞盒
 var solids: Array[AABB] = []
+## false 時只用方盒與最少的圓管：超過三角形預算的 chunk 由 PropBuilder 改用此模式。
+var fine: bool = true
 
 var _origin: Vector3 = Vector3.ZERO
 var _facing: int = 0
@@ -68,26 +74,83 @@ func plate(center: Vector3, size: Vector2, side: int, surface: String = "trim") 
 	_quad(_surface(surface), c - right - up, c + right - up, c + right + up, c - right + up, normal)
 
 
-## 低面數圓柱（管線、鍋爐、桌腳）。capped 時兩端封口。
+## 倒角的盒子。bevel 達 FULL_ROUND 的軟件（床墊、坐墊）每條稜都倒角，其餘只倒上緣。
+func soft(center: Vector3, size: Vector3, surface: String = "prop", bevel: float = 0.015) -> void:
+	var at: Vector3 = _point(center)
+	var smallest: float = minf(size.x, minf(size.y, size.z))
+	var rounded: bool = bevel >= FULL_ROUND
+	var seen_top: bool = at.y + size.y * 0.5 < EYE_HIGH
+	if not fine or smallest < 0.015 or not (rounded or seen_top):
+		box(center, size, surface)
+		return
+	var cut: float = minf(bevel, smallest * 0.45)
+	var shape: PropShapes.Shape = PropShapes.rounded_box(size, cut, seen_top, at.y - size.y * 0.5 > EYE_LOW) if rounded else PropShapes.topped_box(size, cut)
+	var basis: Basis = _basis()
+	_add(surface, shape, basis, basis, at)
+
+
+## 圓柱（管線、鍋爐、桌腳），側面平滑著色。capped 時兩端封口。
 func pipe(from: Vector3, to: Vector3, radius: float, sides: int = 6, surface: String = "trim", capped: bool = false) -> void:
 	var a: Vector3 = _point(from)
 	var b: Vector3 = _point(to)
-	var axis: Vector3 = (b - a).normalized()
-	var side: Vector3 = axis.cross(Vector3.RIGHT if absf(axis.y) > 0.99 else Vector3.UP).normalized()
-	var other: Vector3 = axis.cross(side)
-	var ring: PackedVector3Array = PackedVector3Array()
-	for i: int in sides:
-		var angle: float = TAU * i / sides
-		ring.append((side * cos(angle) + other * sin(angle)) * radius)
-	var target: Surface = _surface(surface)
-	for i: int in sides:
-		var p: Vector3 = ring[i]
-		var q: Vector3 = ring[(i + 1) % sides]
-		_quad(target, a + p, a + q, b + q, b + p, (p + q).normalized())
+	var frame: Basis = _frame((b - a).normalized())
+	var profile: PackedVector2Array = PackedVector2Array([Vector2(1, 0), Vector2(1, 1)])
 	if capped:
-		for i: int in range(1, sides - 1):
-			_triangle(target, b + ring[0], b + ring[i], b + ring[i + 1], axis)
-			_triangle(target, a + ring[0], a + ring[i + 1], a + ring[i], -axis)
+		profile = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	var stretched: Basis = Basis(frame.x * radius, frame.y * a.distance_to(b), frame.z * radius)
+	_add(surface, PropShapes.lathe(profile, sides), stretched, frame, a)
+
+
+## 旋轉體。profile 為（半徑, 沿 axis 的距離），見 PropShapes.lathe。
+func lathe(base: Vector3, profile: PackedVector2Array, sides: int, surface: String = "trim", axis: Vector3 = Vector3.UP) -> void:
+	var frame: Basis = _frame(_turned(axis).normalized())
+	_add(surface, PropShapes.lathe(profile, sides), frame, frame, _point(base))
+
+
+## 套在管子上的法蘭或箍。
+func ring(center: Vector3, axis: Vector3, radius: float, lip: float, width: float, sides: int, surface: String = "trim") -> void:
+	var half: float = width * 0.5
+	var outer: float = radius + lip
+	lathe(center, PackedVector2Array([Vector2(radius, -half), Vector2(outer, -half), Vector2(outer, half), Vector2(radius, half)]), sides, surface, axis)
+
+
+## 圓環（轉輪、把手），axis 為圓面的法線。
+func torus(center: Vector3, axis: Vector3, major: float, minor: float, segments: int, sides: int, surface: String = "trim") -> void:
+	var frame: Basis = _frame(_turned(axis).normalized())
+	_add(surface, PropShapes.torus(major, minor, segments, sides), frame, frame, _point(center))
+
+
+## 打褶的布幕，正面朝區域座標的 +Z。
+func pleats(center: Vector3, size: Vector2, surface: String = "prop") -> void:
+	var basis: Basis = _basis()
+	_add(surface, PropShapes.pleats(size.x, size.y, 0.13, 0.018), basis, basis, _point(center))
+
+
+## 鋪桌巾的圓桌，base 為地面上的圓心。
+func drape(base: Vector3, radius: float, height: float, surface: String = "prop") -> void:
+	var basis: Basis = _basis()
+	_add(surface, PropShapes.drape(radius, height, 10), basis, basis, _point(base))
+
+
+## 記下目前的長度，rewind() 可退回到這裡。
+func mark() -> Dictionary:
+	var sizes: Dictionary = {}
+	for surface: String in surfaces:
+		sizes[surface] = Vector2i(surfaces[surface].vertices.size(), surfaces[surface].indices.size())
+	return {"surfaces": sizes, "solids": solids.size()}
+
+
+func rewind(to: Dictionary) -> void:
+	var sizes: Dictionary = to["surfaces"]
+	for surface: String in surfaces.keys():
+		if not sizes.has(surface):
+			surfaces.erase(surface)
+			continue
+		var target: Surface = surfaces[surface]
+		target.vertices.resize(sizes[surface].x)
+		target.normals.resize(sizes[surface].x)
+		target.indices.resize(sizes[surface].y)
+	solids.resize(to["solids"])
 
 
 func solid(center: Vector3, size: Vector3) -> void:
@@ -111,6 +174,28 @@ func _turned(v: Vector3) -> Vector3:
 		3:
 			return Vector3(v.z, v.y, -v.x)
 	return v
+
+
+## 與 _turned 相同的轉向
+func _basis() -> Basis:
+	return Basis(_turned(Vector3.RIGHT), Vector3.UP, _turned(Vector3.BACK))
+
+
+## 以 axis 為 Y 軸的右手座標系
+static func _frame(axis: Vector3) -> Basis:
+	var side: Vector3 = axis.cross(Vector3.RIGHT if absf(axis.y) > 0.99 else Vector3.UP).normalized()
+	return Basis(side, axis, side.cross(axis))
+
+
+## 頂點與法線用引擎的整批轉換，比逐點 append 快得多。
+func _add(surface: String, shape: PropShapes.Shape, basis: Basis, normal_basis: Basis, origin: Vector3) -> void:
+	var target: Surface = _surface(surface)
+	var base: int = target.vertices.size()
+	target.vertices.append_array(Transform3D(basis, origin) * shape.vertices)
+	target.normals.append_array(Transform3D(normal_basis, Vector3.ZERO) * shape.normals)
+	# 透過物件屬性做下標賦值會整個陣列複製一次，逐項 append 才是原地修改
+	for index: int in shape.indices:
+		target.indices.append(base + index)
 
 
 func _turned_size(size: Vector3) -> Vector3:
@@ -143,12 +228,3 @@ func _quad(target: Surface, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, 
 	target.indices.append(base)
 	target.indices.append(base + 3)
 	target.indices.append(base + 2)
-
-
-func _triangle(target: Surface, p0: Vector3, p1: Vector3, p2: Vector3, normal: Vector3) -> void:
-	var base: int = target.vertices.size()
-	for point: Vector3 in [p0, p1, p2]:
-		target.vertices.append(point)
-		target.normals.append(normal)
-	for index: int in [0, 2, 1]:
-		target.indices.append(base + index)
