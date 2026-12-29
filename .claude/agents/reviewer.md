@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: 開 PR 前檢核改動。每個開發任務完成、檢查通過後必須使用一次。
+description: 開 PR 前檢核改動。只用於 docs/roadmap.md 標示 ★ 的任務。
 tools: Read, Grep, Glob, Bash
 model: opus
 maxTurns: 25
