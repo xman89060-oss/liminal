@@ -31,16 +31,14 @@ func test_textures_are_deterministic() -> String:
 	return ""
 
 
-## L0 有專屬圖樣；theme.patterns 可覆寫。
-func test_patterns_come_from_default_or_theme() -> String:
-	var level: Dictionary = LevelData.level("L0")
-	var meters: float = (LevelLook.create(level).material("wall") as ShaderMaterial).get_shader_parameter("tile_meters")
-	if meters != 1.0:
+## L0 由 looks/l0.gd 提供圖樣；沒有專屬檔案的世界用預設顆粒。
+func test_level_specific_look_is_picked_up() -> String:
+	if (_look("L0").material("wall") as ShaderMaterial).get_shader_parameter("tile_meters") != 1.0:
 		return "L0 牆沒有用壁紙"
-	level["theme"]["patterns"] = {"wall": "carpet"}
-	meters = (LevelLook.create(level).material("wall") as ShaderMaterial).get_shader_parameter("tile_meters")
-	if meters != 1.6:
-		return "theme.patterns 沒有生效"
+	var plain: Dictionary = LevelData.level("L0")
+	plain["id"] = "no_such_look"
+	if (LevelLook.create(plain).material("wall") as ShaderMaterial).get_shader_parameter("tile_meters") != 2.0:
+		return "沒有專屬檔案的世界應使用預設圖樣"
 	return ""
 
 

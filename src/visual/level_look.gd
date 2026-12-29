@@ -1,15 +1,13 @@
 class_name LevelLook
 extends RefCounted
 ## 一個世界的外觀：程序材質、頂燈、環境光與霧。顏色與數值取自 level.theme。
+## 專屬外觀放在 looks/<id 小寫>.gd，繼承本類別並覆寫需要的方法；沒有檔案就用預設。
+## 首次建立材質要數十毫秒（手機更久），請在載入時先建立，並重用同一個實例。
 
 const LookTextures: GDScript = preload("res://src/visual/look_textures.gd")
 const SURFACE_SHADER: Shader = preload("res://src/visual/surface.gdshader")
 const LAMP_SHADER: Shader = preload("res://src/visual/lamp.gdshader")
 
-## 有專屬圖樣的世界；其他世界只用 theme 顏色加細顆粒。data 的 theme.patterns 可覆寫。
-const DEFAULT_PATTERNS: Dictionary = {
-	"L0": {"wall": "wallpaper", "floor": "carpet", "ceiling": "ceiling_tiles"},
-}
 const LAMP_SIZE: Vector2 = Vector2(1.2, 0.6)
 const LAMP_FRAME: float = 0.06
 const LAMP_DROP: float = 0.01
@@ -21,8 +19,10 @@ var _lamp: ArrayMesh
 
 
 static func create(level: Dictionary) -> LevelLook:
-	var look: LevelLook = LevelLook.new()
-	look._id = level.get("id", "")
+	var id: String = level.get("id", "")
+	var path: String = "res://src/visual/looks/%s.gd" % id.to_lower()
+	var look: LevelLook = load(path).new() if ResourceLoader.exists(path) else LevelLook.new()
+	look._id = id
 	look._theme = level.get("theme", {})
 	return look
 
@@ -61,6 +61,11 @@ func lamp_mesh() -> Mesh:
 	return _lamp
 
 
+## 表面使用的貼圖圖樣（見 look_textures.gd）。預設只用 theme 顏色加細顆粒。
+func _pattern(_surface: String) -> String:
+	return "grain"
+
+
 func _color(key: String, fallback: Color) -> Color:
 	return Color.from_string(str(_theme.get(key, "")), fallback)
 
@@ -94,8 +99,7 @@ func _build_material(surface: String) -> Material:
 func _surface_material(surface: String, color: Color, foot_shade: float) -> ShaderMaterial:
 	# 柱子與牆用同一種圖樣
 	var key: String = "wall" if surface == "pillar" else surface
-	var patterns: Dictionary = _theme.get("patterns", DEFAULT_PATTERNS.get(_id, {}))
-	var pattern: String = patterns.get(key, "grain")
+	var pattern: String = _pattern(key)
 	var result: ShaderMaterial = ShaderMaterial.new()
 	result.shader = SURFACE_SHADER
 	result.set_shader_parameter("albedo_texture", LookTextures.create(pattern, color, "%s/%s" % [_id, key]))
