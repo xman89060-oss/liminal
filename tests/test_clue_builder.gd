@@ -173,6 +173,19 @@ func test_token_is_not_inside_obstacles() -> String:
 	return "" if checked > 0 else "沒有測到任何物品"
 
 
+## 建立出口世界的材質要數十毫秒，不能等到漫遊中第一次遇到世界線索才做。
+func test_setup_prepares_exit_world_materials() -> String:
+	ClueBuilder._looks.clear()
+	ClueBuilder.setup(7)
+	var exit_id: String = LevelData.escape_plan(7).level_id
+	if not ClueBuilder._looks.has(exit_id):
+		return "setup() 沒有先建立出口世界的外觀"
+	var made: Dictionary = (ClueBuilder._looks[exit_id] as LevelLook)._materials
+	if not made.has("floor") or not made.has("wall"):
+		return "setup() 沒有先建立出口世界的材質"
+	return ""
+
+
 func test_every_glyph_and_passage_kind_has_strokes() -> String:
 	for value: int in [-56, -9, 0, 3, 48, 107]:
 		for letter: String in ClueBuilder.plate_text(value):

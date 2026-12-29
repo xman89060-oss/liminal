@@ -23,6 +23,9 @@ static var _looks: Dictionary = {}
 
 static func setup(world_seed: int) -> void:
 	_escape = LevelData.escape_plan(world_seed)
+	# 建材質要數十毫秒，放在載入時做，漫遊中生成 chunk 才不會卡。
+	_exit_look().material("floor")
+	_exit_look().material("wall")
 
 
 static func build(plan: ChunkPlan, level: Dictionary, _look: LevelLook) -> Node3D:
