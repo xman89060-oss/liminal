@@ -10,11 +10,11 @@
 {"id":"L3_alcove","footprint":[2,2],"sockets":["0,1,S"],"weight":4,"tags":["small"],"water":0.5,"note":"只有一個入口的暖水凹室"},
 {"id":"L3_deep_basin","footprint":[8,7],"sockets":["2,0,N","5,0,N","7,3,E","2,6,S","5,6,S","0,3,W"],"weight":4,"tags":["open","landmark"],"water":1.2,"height_scale":2.5,"note":"看不到池底，中央有一道光"},
 {"id":"L3_slide_room","footprint":[5,5],"sockets":["2,0,N","4,2,E","2,4,S","0,2,W"],"weight":2,"tags":["landmark"],"water":0.5,"height_scale":2.0,"note":"水道滑梯從天花板伸出，沒有起點"},
-{"id":"L3_footbath","footprint":[1,3],"sockets":["0,0,N,door","0,2,S,door","0,1,W,door","0,1,E,door","0,0,W,door","0,2,E,door"],"weight":5,"tags":["corridor","small"],"water":0.1,"note":"只能穿過窄門進出的淺水消毒池"},
+{"id":"L3_footbath","footprint":[1,3],"sockets":["0,0,N,door","0,2,S,door","0,1,W,door","0,1,E,door","0,0,W,door","0,2,E,door"],"weight":2,"tags":["corridor","small"],"water":0.1,"note":"只能穿過窄門進出的淺水消毒池"},
 {"id":"L3_lap_lane","footprint":[2,8],"sockets":["0,0,N","1,0,N","0,1,W","0,3,W","0,6,W","1,1,E","1,4,E","1,6,E","0,7,S","1,7,S"],"weight":6,"tags":["corridor"],"water":1.0,"height_scale":1.5,"note":"四十公尺的及腰直水道，走得很慢，盡頭一直在那裡"},
 {"id":"L3_thick_columns","footprint":[4,4],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","3,0,E","3,1,E","3,2,E","3,3,E","0,3,S","1,3,S","2,3,S","3,3,S","0,0,W","0,1,W","0,2,W","0,3,W"],"weight":8,"layout":"pillars","params":{"width":0.6},"water":0.6,"height_scale":1.5,"note":"磁磚方柱比水道還寬，只能在窄縫裡一直轉彎"},
 {"id":"L3_shower_stubs","footprint":[4,3],"sockets":["0,0,N","2,0,N","3,0,N","3,0,E","3,2,E","0,2,S","1,2,S","3,2,S","0,0,W","0,1,W","0,2,W"],"weight":9,"layout":"stubs","params":{"density":0.9},"water":0.08,"note":"沖洗區的半截牆擋住視線，卻沒有任何蓮蓬頭"},
-{"id":"L3_tall_slot","footprint":[1,4],"sockets":["0,0,N","0,1,W","0,2,E","0,3,W","0,3,S"],"weight":4,"tags":["corridor"],"height_scale":2.5,"note":"又窄又高的乾燥夾道，抬頭只有磁磚往上延伸"},
+{"id":"L3_tall_slot","footprint":[1,4],"sockets":["0,0,N","0,1,W","0,2,E","0,3,W","0,3,S"],"weight":2,"tags":["corridor"],"height_scale":2.5,"note":"又窄又高的乾燥夾道，抬頭只有磁磚往上延伸"},
 {"id":"L3_waiting_shallows","footprint":[4,3],"sockets":["0,0,N","1,0,N","3,0,N","3,0,E","3,1,E","0,2,S","2,2,S","3,2,S","0,1,W","0,2,W"],"weight":5,"layout":"blocks","params":{"density":0.7},"water":0.3,"note":"淺水裡的候位椅全朝同一邊，沒有人叫號"},
 {"id":"L3_passage","footprint":[2,2],"sockets":["0,1,S,door","1,0,E,door"],"weight":1,"tags":["passage"],"note":"磁磚顏色不對的更衣間"}
 ]
