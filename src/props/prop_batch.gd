@@ -24,6 +24,9 @@ var surfaces: Dictionary = {}
 var solids: Array[AABB] = []
 ## false 時只用方盒與最少的圓管：超過三角形預算的 chunk 由 PropBuilder 改用此模式。
 var fine: bool = true
+## true 時只算三角形數、不產生幾何，用來量預算
+var counting: bool = false
+var _counted: int = 0
 
 var _origin: Vector3 = Vector3.ZERO
 var _facing: int = 0
@@ -51,18 +54,10 @@ func pop() -> void:
 
 
 func box(center: Vector3, size: Vector3, surface: String = "prop") -> void:
-	var half: Vector3 = _turned_size(size) * 0.5
-	var a: Vector3 = _point(center) - half
-	var b: Vector3 = _point(center) + half
-	var target: Surface = _surface(surface)
-	if b.y < EYE_HIGH:
-		_quad(target, Vector3(a.x, b.y, a.z), Vector3(a.x, b.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, b.y, a.z), Vector3.UP)
-	if a.y > EYE_LOW:
-		_quad(target, Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z), Vector3.DOWN)
-	_quad(target, Vector3(b.x, a.y, b.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3.RIGHT)
-	_quad(target, Vector3(a.x, a.y, a.z), Vector3(a.x, a.y, b.z), Vector3(a.x, b.y, b.z), Vector3(a.x, b.y, a.z), Vector3.LEFT)
-	_quad(target, Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z), Vector3.BACK)
-	_quad(target, Vector3(b.x, a.y, a.z), Vector3(a.x, a.y, a.z), Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3.FORWARD)
+	var at: Vector3 = _point(center)
+	var shape: PropShapes.Shape = PropShapes.cube(at.y + size.y * 0.5 < EYE_HIGH, at.y - size.y * 0.5 > EYE_LOW)
+	var basis: Basis = _basis()
+	_add(surface, shape, Basis(basis.x * size.x, basis.y * size.y, basis.z * size.z), basis, at)
 
 
 ## 貼在表面上的單面薄片（抽屜縫、把手、螢幕），比 box 省三角形。side 為朝向的 z 方向（±1）。
@@ -162,7 +157,7 @@ func triangle_count() -> int:
 	var count: int = 0
 	for target: Surface in surfaces.values():
 		count += target.indices.size()
-	return count / 3
+	return _counted + count / 3
 
 
 func _turned(v: Vector3) -> Vector3:
@@ -189,6 +184,9 @@ static func _frame(axis: Vector3) -> Basis:
 
 ## 頂點與法線用引擎的整批轉換，比逐點 append 快得多。
 func _add(surface: String, shape: PropShapes.Shape, basis: Basis, normal_basis: Basis, origin: Vector3) -> void:
+	if counting:
+		_counted += shape.indices.size() / 3
+		return
 	var target: Surface = _surface(surface)
 	var base: int = target.vertices.size()
 	target.vertices.append_array(Transform3D(basis, origin) * shape.vertices)
@@ -214,7 +212,10 @@ func _surface(surface: String) -> Surface:
 
 ## 四點由外側看為逆時針；Godot 的正面是順時針，所以索引反向。
 func _quad(target: Surface, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, normal: Vector3) -> void:
-	# 這是整個 chunk 最熱的地方，逐項 append 比陣列常值快很多
+	if counting:
+		_counted += 2
+		return
+	# 逐項 append 比陣列常值快很多
 	var base: int = target.vertices.size()
 	target.vertices.append(p0)
 	target.vertices.append(p1)

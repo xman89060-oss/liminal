@@ -34,6 +34,30 @@ class Shape:
 static var _cache: Dictionary = {}
 
 
+## 邊長 1 的方盒，擺放時用縮放成任意尺寸。看不到的頂面與底面省略。
+static func cube(top: bool, bottom: bool) -> Shape:
+	var key: int = int(top) + int(bottom) * 2
+	if _cache.has(key):
+		return _cache[key]
+	var made: Shape = Shape.new()
+	for axis: int in 3:
+		for side: float in [-0.5, 0.5]:
+			if axis == 1 and not (top if side > 0.0 else bottom):
+				continue
+			var normal: Vector3 = Vector3.ZERO
+			normal[axis] = side * 2.0
+			var base: int = made.vertices.size()
+			for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+				var at: Vector3 = Vector3.ZERO
+				at[axis] = side
+				at[(axis + 1) % 3] = corner.x
+				at[(axis + 2) % 3] = corner.y
+				made.point(at, normal)
+			made.quad(base, base + 1, base + 2, base + 3)
+	_cache[key] = made
+	return made
+
+
 ## 稜邊倒角的盒子，中心在原點。面上的頂點沿用面的法線，倒角因此看起來是圓的。
 ## top／bottom 為 false 時省略該面與它的倒角，側面直接延伸到底，不會露出縫。
 static func rounded_box(size: Vector3, bevel: float, top: bool, bottom: bool) -> Shape:
