@@ -1,0 +1,14 @@
+{
+  "id": "L0",
+  "name": "黃廳",
+  "cell_size": 4,
+  "height": 2.8,
+  "theme": {"wall": "#c9b458", "floor": "#8a7a4a", "ceiling": "#d8d2b8", "light": "#fff3c4", "light_energy": 1.1, "flicker_rate": 0.06, "fog_density": 0.02, "hum_db": -18},
+  "border_openings": [5, 8],
+  "border_type": "open",
+  "loop_rate": 0.35,
+  "passages": [{"to": "L1", "weight": 4}, {"to": "L5", "weight": 3}, {"to": "L2", "weight": 2}, {"to": "L4", "weight": 1}, {"to": "L6", "weight": 1}, {"to": "L3", "weight": 0.5}],
+  "passage_region": 3,
+  "passage_rate": 0.25,
+  "zones": [{"id": "standard", "weight": 5, "light": 1.0, "bias": {}}, {"id": "open_plan", "weight": 2, "light": 1.05, "bias": {"open": 3, "corridor": 0.4, "maze": 0.3}}, {"id": "maze", "weight": 2, "light": 0.92, "bias": {"maze": 4, "open": 0.3}}, {"id": "dim", "weight": 1, "light": 0.62, "bias": {"corridor": 3, "small": 2, "open": 0.5}}]
+}

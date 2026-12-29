@@ -1,0 +1,48 @@
+name: web
+on:
+  push:
+  workflow_dispatch:
+env:
+  V: 4.8-stable
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ~/godot
+          key: godot-web-${{ env.V }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          U=https://github.com/godotengine/godot/releases/download/$V
+          curl -fsSL -o g.zip $U/Godot_v${V}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v${V}_linux.x86_64 godot
+          curl -fsSL -o t.tpz $U/Godot_v${V}_export_templates.tpz
+          unzip -q t.tpz 'templates/web_nothreads_*' templates/version.txt
+          rm g.zip t.tpz
+      - run: |
+          D=~/.local/share/godot/export_templates/${V/-/.}
+          mkdir -p $D build/web && cp ~/godot/templates/* $D/
+          ~/godot/godot --headless --no-header --import
+          ~/godot/godot --headless --no-header -s tools/check.gd
+          ~/godot/godot --headless --no-header --export-release Web build/web/index.html
+          test -s build/web/index.wasm
+      - if: github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

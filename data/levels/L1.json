@@ -1,0 +1,14 @@
+{
+  "id": "L1",
+  "name": "混凝土庫",
+  "cell_size": 5,
+  "height": 3.2,
+  "theme": {"wall": "#8b8b86", "floor": "#6f706d", "ceiling": "#7d7d79", "light": "#dfe8ee", "light_energy": 0.8, "flicker_rate": 0.03, "fog_density": 0.012, "hum_db": -26},
+  "border_openings": [9, 13],
+  "border_type": "wide",
+  "loop_rate": 0.88,
+  "passages": [{"to": "L2", "weight": 4}, {"to": "L5", "weight": 2}, {"to": "L0", "weight": 2}, {"to": "L7", "weight": 1}],
+  "passage_region": 3,
+  "passage_rate": 0.25,
+  "zones": [{"id": "parking", "weight": 5, "light": 1.0, "bias": {}}, {"id": "storage", "weight": 3, "light": 0.85, "bias": {"maze": 5, "small": 2, "open": 0.4}}, {"id": "blackout", "weight": 1, "light": 0.5, "bias": {"landmark": 2}}]
+}

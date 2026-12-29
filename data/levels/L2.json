@@ -1,0 +1,14 @@
+{
+  "id": "L2",
+  "name": "管線層",
+  "cell_size": 2.5,
+  "height": 2.4,
+  "theme": {"wall": "#6b5a4c", "floor": "#4f4740", "ceiling": "#5b4f46", "light": "#ffb46b", "light_energy": 0.7, "flicker_rate": 0.1, "fog_density": 0.045, "hum_db": -14},
+  "border_openings": [2, 4],
+  "border_type": "open",
+  "loop_rate": 0.15,
+  "passages": [{"to": "L1", "weight": 2}, {"to": "L7", "weight": 2}, {"to": "L3", "weight": 1}, {"to": "L0", "weight": 1}, {"to": "L6", "weight": 1}],
+  "passage_region": 3,
+  "passage_rate": 0.25,
+  "zones": [{"id": "pipes", "weight": 5, "light": 1.0, "bias": {}}, {"id": "boiler", "weight": 2, "light": 1.1, "bias": {"open": 6, "corridor": 0.6}}, {"id": "ducts", "weight": 2, "light": 0.75, "bias": {"maze": 6, "small": 0.5}}]
+}

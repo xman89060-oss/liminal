@@ -1,0 +1,14 @@
+[
+{"id":"L5_filler","footprint":[1,1],"sockets":["0,0,N","0,0,E","0,0,S","0,0,W"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
+{"id":"L5_open_plan","footprint":[7,5],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","5,0,N","6,0,N","6,0,E","6,1,E","6,2,E","6,3,E","6,4,E","0,4,S","1,4,S","2,4,S","3,4,S","4,4,S","5,4,S","6,4,S","0,0,W","0,1,W","0,2,W","0,3,W","0,4,W"],"weight":16,"tags":["open"],"layout":"blocks","params":{"width":0.5,"density":0.8},"note":"整齊的空辦公桌"},
+{"id":"L5_cubicle_farm","footprint":[6,6],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","5,0,N","5,0,E","5,1,E","5,2,E","5,3,E","5,4,E","5,5,E","0,5,S","1,5,S","2,5,S","3,5,S","4,5,S","5,5,S","0,0,W","0,1,W","0,2,W","0,3,W","0,4,W","0,5,W"],"weight":12,"tags":["maze"],"layout":"partitions","params":{"density":0.75},"note":"及肩隔板組成的迷宮"},
+{"id":"L5_corridor","footprint":[6,1],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","5,0,N,door","0,0,S,door","1,0,S,door","2,0,S,door","3,0,S,door","4,0,S,door","5,0,S,door","5,0,E","0,0,W"],"weight":12,"tags":["corridor"],"note":"兩側都是霧面玻璃門"},
+{"id":"L5_meeting","footprint":[3,2],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","2,0,E,door","2,1,E,door","0,1,S,door","1,1,S,door","2,1,S,door","0,0,W,door","0,1,W,door"],"weight":12,"tags":["small"],"layout":"aisles","params":{"width":0.35},"note":"長桌與多出一張的椅子"},
+{"id":"L5_manager","footprint":[2,2],"sockets":["0,0,N,door","1,0,N,door","1,0,E,door","1,1,E,door","0,1,S,door","1,1,S,door","0,0,W,door","0,1,W,door"],"weight":9,"tags":["small"],"layout":"blocks","params":{"width":0.4,"density":0.3},"note":"沒有名牌的主管室"},
+{"id":"L5_copy_room","footprint":[2,1],"sockets":["0,0,S,door","1,0,N,door"],"weight":7,"tags":["small"],"note":"影印機一直在預熱"},
+{"id":"L5_archive","footprint":[5,4],"sockets":["0,0,N","4,0,N","4,0,E","4,3,E","0,3,S","4,3,S","0,0,W","0,3,W"],"weight":8,"tags":["maze"],"layout":"aisles","params":{"width":0.35},"note":"檔案櫃排成的窄道"},
+{"id":"L5_break_area","footprint":[4,3],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","3,0,E","3,1,E","3,2,E","0,2,S","1,2,S","2,2,S","3,2,S","0,0,W","0,1,W","0,2,W"],"weight":7,"tags":["open"],"layout":"blocks","params":{"width":0.3,"density":0.4},"note":"咖啡還是溫的休息區"},
+{"id":"L5_empty_floor","footprint":[8,8],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","5,0,N","6,0,N","7,0,N","7,0,E","7,1,E","7,2,E","7,3,E","7,4,E","7,5,E","7,6,E","7,7,E","0,7,S","1,7,S","2,7,S","3,7,S","4,7,S","5,7,S","6,7,S","7,7,S","0,0,W","0,1,W","0,2,W","0,3,W","0,4,W","0,5,W","0,6,W","0,7,W"],"weight":3,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.16},"note":"全部搬空，只剩地毯上的桌腳壓痕"},
+{"id":"L5_one_desk","footprint":[6,5],"sockets":["3,0,N","5,2,E","3,4,S","0,2,W"],"weight":2,"tags":["landmark"],"note":"正中央只有一張亮著檯燈的桌子"},
+{"id":"L5_passage","footprint":[2,2],"sockets":["0,1,S,door","1,1,E,door"],"weight":1,"tags":["passage"],"note":"電梯廳，樓層按鈕沒有數字"}
+]

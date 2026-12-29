@@ -1,0 +1,14 @@
+{
+  "id": "L5",
+  "name": "辦公室",
+  "cell_size": 4,
+  "height": 2.7,
+  "theme": {"wall": "#b9bcb8", "floor": "#5f6b78", "ceiling": "#dcdedb", "light": "#f0f6ff", "light_energy": 1.0, "flicker_rate": 0.03, "fog_density": 0.01, "hum_db": -24},
+  "border_openings": [5, 8],
+  "border_type": "open",
+  "loop_rate": 0.4,
+  "passages": [{"to": "L0", "weight": 3}, {"to": "L4", "weight": 2}, {"to": "L6", "weight": 2}, {"to": "L1", "weight": 1}],
+  "passage_region": 3,
+  "passage_rate": 0.25,
+  "zones": [{"id": "workfloor", "weight": 5, "light": 1.0, "bias": {}}, {"id": "archives", "weight": 2, "light": 0.8, "bias": {"maze": 4, "open": 0.3}}, {"id": "after_hours", "weight": 2, "light": 0.55, "bias": {"small": 2}}]
+}

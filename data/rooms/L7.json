@@ -1,0 +1,14 @@
+[
+{"id":"L7_filler","footprint":[1,1],"sockets":["0,0,N","0,0,E","0,0,S","0,0,W"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
+{"id":"L7_long_hall","footprint":[8,1],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","5,0,N,door","6,0,N,door","7,0,N,door","0,0,S,door","1,0,S,door","2,0,S,door","3,0,S,door","4,0,S,door","5,0,S,door","6,0,S,door","7,0,S,door","7,0,E","0,0,W"],"weight":26,"tags":["corridor"],"note":"筆直的長廊，盡頭總是再一個轉角"},
+{"id":"L7_wide_hall","footprint":[8,2],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","5,0,N,door","6,0,N,door","7,0,N,door","0,1,S,door","1,1,S,door","2,1,S,door","3,1,S,door","4,1,S,door","5,1,S,door","6,1,S,door","7,1,S,door","7,0,E","7,1,E","0,0,W","0,1,W"],"weight":16,"tags":["corridor"],"layout":"blocks","params":{"width":0.25,"density":0.15},"note":"推床寬度的主走廊"},
+{"id":"L7_ward","footprint":[4,3],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","3,0,E,door","3,1,E,door","3,2,E,door","0,2,S,door","1,2,S,door","2,2,S,door","3,2,S,door","0,0,W,door","0,1,W,door","0,2,W,door"],"weight":14,"tags":["small"],"layout":"blocks","params":{"width":0.45,"density":0.8},"note":"床位簾子全部拉上的病房"},
+{"id":"L7_exam","footprint":[2,2],"sockets":["0,0,N,door","1,0,N,door","1,0,E,door","1,1,E,door","0,1,S,door","1,1,S,door","0,0,W,door","0,1,W,door"],"weight":12,"tags":["small"],"layout":"blocks","params":{"width":0.35,"density":0.4},"note":"診療室，燈還亮著"},
+{"id":"L7_nurse_station","footprint":[3,3],"sockets":["0,0,N","1,0,N","2,0,N","2,0,E","2,1,E","2,2,E","0,2,S","1,2,S","2,2,S","0,0,W","0,1,W","0,2,W"],"weight":7,"tags":["open"],"layout":"pillars","params":{"width":0.35},"note":"四面都看得到走廊的護理站"},
+{"id":"L7_waiting","footprint":[5,3],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","4,0,E","4,1,E","4,2,E","0,2,S","1,2,S","2,2,S","3,2,S","4,2,S","0,0,W","0,1,W","0,2,W"],"weight":7,"tags":["open"],"layout":"blocks","params":{"width":0.5,"density":0.6},"note":"號碼機停在同一號的候診區"},
+{"id":"L7_curtain_maze","footprint":[5,5],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","4,0,E","4,1,E","4,2,E","4,3,E","4,4,E","0,4,S","1,4,S","2,4,S","3,4,S","4,4,S","0,0,W","0,1,W","0,2,W","0,3,W","0,4,W"],"weight":5,"tags":["maze"],"layout":"partitions","params":{"density":0.85},"note":"布簾隔出的迷宮"},
+{"id":"L7_supply","footprint":[2,1],"sockets":["0,0,S,door"],"weight":4,"tags":["small"],"note":"空的藥品櫃"},
+{"id":"L7_red_hall","footprint":[8,2],"sockets":["7,0,E","7,1,E","0,0,W","0,1,W"],"weight":3,"tags":["corridor","landmark"],"note":"只有盡頭亮著紅燈，中途沒有任何門"},
+{"id":"L7_theatre","footprint":[5,5],"sockets":["2,0,N","4,2,E","2,4,S","0,2,W"],"weight":2,"tags":["landmark"],"height_scale":1.6,"note":"無影燈照著空無一物的地面"},
+{"id":"L7_passage","footprint":[2,2],"sockets":["0,1,S,door","1,1,S,door"],"weight":1,"tags":["passage"],"note":"病床電梯，按鈕已經按下"}
+]

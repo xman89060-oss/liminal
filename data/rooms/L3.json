@@ -1,0 +1,14 @@
+[
+{"id":"L3_filler","footprint":[1,1],"sockets":["0,0,N","0,0,E","0,0,S","0,0,W"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
+{"id":"L3_pool_hall","footprint":[6,4],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","5,0,N","5,0,E","5,1,E","5,2,E","5,3,E","0,3,S","1,3,S","2,3,S","3,3,S","4,3,S","5,3,S","0,0,W","0,1,W","0,2,W","0,3,W"],"weight":14,"tags":["open"],"layout":"pillars","params":{"every":2,"width":0.2},"water":0.4,"note":"整間淹到小腿的磁磚大廳"},
+{"id":"L3_pool_square","footprint":[4,4],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","3,0,E","3,1,E","3,2,E","3,3,E","0,3,S","1,3,S","2,3,S","3,3,S","0,0,W","0,1,W","0,2,W","0,3,W"],"weight":12,"tags":["open"],"water":0.8,"note":"方形水池，水面完全靜止"},
+{"id":"L3_dry_gallery","footprint":[6,1],"sockets":["1,0,N","4,0,N","5,0,E","1,0,S","4,0,S","0,0,W"],"weight":9,"tags":["corridor"],"note":"乾燥的白色走道，腳步聲特別響"},
+{"id":"L3_wet_gallery","footprint":[7,1],"sockets":["2,0,N","6,0,E","4,0,S","0,0,W"],"weight":9,"tags":["corridor"],"water":0.6,"note":"像水道一樣的長廊"},
+{"id":"L3_arches","footprint":[4,3],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","3,0,E","3,1,E","3,2,E","0,2,S","1,2,S","2,2,S","3,2,S","0,0,W","0,1,W","0,2,W"],"weight":12,"tags":["open"],"layout":"pillars","params":{"width":0.3},"water":0.2,"note":"連續拱門把空間切成相同的格子"},
+{"id":"L3_tile_maze","footprint":[5,5],"sockets":["1,0,N","3,0,N","4,1,E","4,3,E","1,4,S","3,4,S","0,1,W","0,3,W"],"weight":6,"tags":["maze"],"layout":"partitions","params":{"density":0.7},"water":0.3,"note":"沒有用途的白牆曲折相連"},
+{"id":"L3_steps","footprint":[3,2],"sockets":["0,0,N","1,0,N","2,0,N","2,0,E","2,1,E","0,1,S","1,1,S","2,1,S","0,0,W","0,1,W"],"weight":9,"tags":["small"],"note":"走入水中的階梯平台"},
+{"id":"L3_alcove","footprint":[2,2],"sockets":["0,1,S"],"weight":4,"tags":["small"],"water":0.5,"note":"只有一個入口的暖水凹室"},
+{"id":"L3_deep_basin","footprint":[8,7],"sockets":["2,0,N","5,0,N","7,3,E","2,6,S","5,6,S","0,3,W"],"weight":4,"tags":["open","landmark"],"water":1.2,"height_scale":2.5,"note":"看不到池底，中央有一道光"},
+{"id":"L3_slide_room","footprint":[5,5],"sockets":["2,0,N","4,2,E","2,4,S","0,2,W"],"weight":2,"tags":["landmark"],"water":0.5,"height_scale":2.0,"note":"水道滑梯從天花板伸出，沒有起點"},
+{"id":"L3_passage","footprint":[2,2],"sockets":["0,1,S,door","1,0,E,door"],"weight":1,"tags":["passage"],"note":"磁磚顏色不對的更衣間"}
+]

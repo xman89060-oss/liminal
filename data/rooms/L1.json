@@ -1,0 +1,16 @@
+[
+{"id":"L1_filler","footprint":[1,1],"sockets":["0,0,N,wide","0,0,E,wide","0,0,S,wide","0,0,W,wide"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
+{"id":"L1_bay","footprint":[6,4],"sockets":["0,0,N,wide","1,0,N,wide","2,0,N,wide","3,0,N,wide","4,0,N,wide","5,0,N,wide","5,0,E,wide","5,1,E,wide","5,2,E,wide","5,3,E,wide","0,3,S,wide","1,3,S,wide","2,3,S,wide","3,3,S,wide","4,3,S,wide","5,3,S,wide","0,0,W,wide","0,1,W,wide","0,2,W,wide","0,3,W,wide"],"weight":20,"tags":["open"],"layout":"pillars","params":{"width":0.14},"note":"標準停車區"},
+{"id":"L1_bay_wide","footprint":[8,6],"sockets":["0,0,N,wide","1,0,N,wide","2,0,N,wide","3,0,N,wide","4,0,N,wide","5,0,N,wide","6,0,N,wide","7,0,N,wide","7,0,E,wide","7,1,E,wide","7,2,E,wide","7,3,E,wide","7,4,E,wide","7,5,E,wide","0,5,S,wide","1,5,S,wide","2,5,S,wide","3,5,S,wide","4,5,S,wide","5,5,S,wide","6,5,S,wide","7,5,S,wide","0,0,W,wide","0,1,W,wide","0,2,W,wide","0,3,W,wide","0,4,W,wide","0,5,W,wide"],"weight":20,"tags":["open"],"layout":"pillars","params":{"every":2,"width":0.18},"note":"柱距加倍的大跨距停車區"},
+{"id":"L1_bay_dense","footprint":[5,5],"sockets":["0,0,N,wide","1,0,N,wide","2,0,N,wide","3,0,N,wide","4,0,N,wide","4,0,E,wide","4,1,E,wide","4,2,E,wide","4,3,E,wide","4,4,E,wide","0,4,S,wide","1,4,S,wide","2,4,S,wide","3,4,S,wide","4,4,S,wide","0,0,W,wide","0,1,W,wide","0,2,W,wide","0,3,W,wide","0,4,W,wide"],"weight":7,"tags":["open"],"layout":"pillars","params":{"width":0.26},"note":"柱子過粗過密"},
+{"id":"L1_bay_half","footprint":[3,2],"sockets":["0,0,N,wide","1,0,N,wide","2,0,N,wide","2,0,E,wide","2,1,E,wide","0,1,S,wide","1,1,S,wide","2,1,S,wide","0,0,W,wide","0,1,W,wide"],"weight":18,"tags":["open"],"layout":"pillars","params":{"width":0.14},"note":"大停車區之間的零碎車位"},
+{"id":"L1_ramp_lane","footprint":[7,1],"sockets":["0,0,N","6,0,N","6,0,E","0,0,S","6,0,S","0,0,W"],"weight":8,"tags":["corridor"],"note":"兩側封閉的車道"},
+{"id":"L1_ramp_lane_wide","footprint":[7,2],"sockets":["1,0,N","5,0,N","6,0,E","6,1,E","1,1,S","5,1,S","0,0,W","0,1,W"],"weight":6,"tags":["corridor"],"note":"雙向車道，沒有車"},
+{"id":"L1_storage_rows","footprint":[5,4],"sockets":["0,0,N","4,0,N","4,0,E","4,3,E","0,3,S","4,3,S","0,0,W","0,3,W"],"weight":7,"tags":["maze"],"layout":"aisles","params":{"width":0.3},"note":"空貨架排成的走道"},
+{"id":"L1_lockers","footprint":[3,3],"sockets":["1,0,N","2,1,E","1,2,S","0,1,W"],"weight":6,"tags":["maze"],"layout":"partitions","params":{"density":0.7},"note":"水泥隔間倉"},
+{"id":"L1_stairwell_dead","footprint":[2,2],"sockets":["0,1,S,door"],"weight":5,"tags":["small"],"note":"樓梯通往天花板的死巷"},
+{"id":"L1_utility","footprint":[2,1],"sockets":["0,0,S,door","1,0,E,door"],"weight":8,"tags":["small"],"note":"機房"},
+{"id":"L1_flooded_hall","footprint":[8,8],"sockets":["2,0,N","5,0,N","7,2,E","7,5,E","2,7,S","5,7,S","0,2,W","0,5,W"],"weight":4,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.14},"note":"淺水覆蓋整層，倒影中多一排燈"},
+{"id":"L1_single_car","footprint":[6,6],"sockets":["2,0,N","5,3,E","3,5,S","0,2,W"],"weight":3,"tags":["landmark"],"note":"空曠中央只有一個停車格被照亮"},
+{"id":"L1_passage","footprint":[2,3],"sockets":["0,2,S,door","1,1,E,door"],"weight":1,"tags":["passage"],"note":"通往其他世界的小房間"}
+]

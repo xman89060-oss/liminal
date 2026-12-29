@@ -1,0 +1,23 @@
+config_version=5
+
+[application]
+
+config/name="Liminal"
+run/main_scene="res://src/ui/map_viewer.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/size/viewport_width=720
+window/size/viewport_height=720
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

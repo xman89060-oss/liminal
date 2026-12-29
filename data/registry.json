@@ -1,0 +1,5 @@
+{
+  "socket_types": ["wide", "open", "door"],
+  "layouts": ["empty", "pillars", "stubs", "partitions", "aisles", "blocks"],
+  "tags": ["filler", "passage", "landmark", "corridor", "open", "maze", "small"]
+}

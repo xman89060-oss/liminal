@@ -1,0 +1,14 @@
+[
+{"id":"L4_filler","footprint":[1,1],"sockets":["0,0,N","0,0,E","0,0,S","0,0,W"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
+{"id":"L4_hall_long","footprint":[8,1],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","5,0,N,door","6,0,N,door","7,0,N,door","0,0,S,door","1,0,S,door","2,0,S,door","3,0,S,door","4,0,S,door","5,0,S,door","6,0,S,door","7,0,S,door","7,0,E","0,0,W"],"weight":24,"tags":["corridor"],"note":"地毯花紋重複的客房長廊"},
+{"id":"L4_hall_short","footprint":[5,1],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","4,0,N,door","0,0,S,door","1,0,S,door","2,0,S,door","3,0,S,door","4,0,S,door","4,0,E","0,0,W"],"weight":14,"tags":["corridor"],"note":"短廊，壁燈一盞不亮"},
+{"id":"L4_corner","footprint":[2,2],"sockets":["0,0,N","1,0,N","1,0,E","1,1,E","0,1,S","1,1,S","0,0,W","0,1,W"],"weight":6,"tags":["corridor"],"note":"走廊轉角，擺著相同的花瓶"},
+{"id":"L4_guest_room","footprint":[2,2],"sockets":["0,0,N,door","1,0,N,door","1,0,E,door","1,1,E,door","0,1,S,door","1,1,S,door","0,0,W,door","0,1,W,door"],"weight":18,"tags":["small"],"layout":"blocks","params":{"width":0.4,"density":0.4},"note":"床已鋪好的客房"},
+{"id":"L4_suite","footprint":[3,2],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","2,0,E,door","2,1,E,door","0,1,S,door","1,1,S,door","2,1,S,door","0,0,W,door","0,1,W,door"],"weight":9,"tags":["small"],"layout":"partitions","params":{"density":0.6},"note":"兩間相同的房間拼成的套房"},
+{"id":"L4_linen","footprint":[1,2],"sockets":["0,1,S,door"],"weight":3,"tags":["small"],"note":"布品間，全是同一條毛巾"},
+{"id":"L4_lounge","footprint":[4,3],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","3,0,E","3,1,E","3,2,E","0,2,S","1,2,S","2,2,S","3,2,S","0,0,W","0,1,W","0,2,W"],"weight":6,"tags":["open"],"layout":"blocks","params":{"width":0.35,"density":0.5},"note":"椅子全部面向牆壁的休息區"},
+{"id":"L4_connecting","footprint":[4,3],"sockets":["0,0,N,door","1,0,N,door","2,0,N,door","3,0,N,door","3,0,E,door","3,1,E,door","3,2,E,door","0,2,S,door","1,2,S,door","2,2,S,door","3,2,S,door","0,0,W,door","0,1,W,door","0,2,W,door"],"weight":7,"tags":["maze"],"layout":"partitions","params":{"density":0.8},"note":"客房之間互相打通"},
+{"id":"L4_ballroom","footprint":[8,6],"sockets":["2,0,N","5,0,N","7,2,E","2,5,S","5,5,S","0,3,W"],"weight":2,"tags":["open","landmark"],"layout":"blocks","params":{"width":0.4,"density":0.6},"height_scale":2.0,"note":"燈全開、桌子都擺好的宴會廳"},
+{"id":"L4_lobby","footprint":[6,5],"sockets":["2,0,N","3,0,N","5,2,E","2,4,S","3,4,S","0,2,W"],"weight":2,"tags":["landmark"],"layout":"pillars","params":{"every":2,"width":0.25},"height_scale":2.5,"note":"沒有大門的大廳"},
+{"id":"L4_passage","footprint":[2,1],"sockets":["0,0,S,door","1,0,E,door"],"weight":1,"tags":["passage"],"note":"門牌號碼不連續的房間"}
+]

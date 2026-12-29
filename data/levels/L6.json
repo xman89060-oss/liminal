@@ -1,0 +1,15 @@
+{
+  "id": "L6",
+  "name": "學校",
+  "cell_size": 4,
+  "height": 3.2,
+  "theme": {"wall": "#a9b98f", "floor": "#9c8f78", "ceiling": "#d9d8cc", "light": "#fff8e0", "light_energy": 0.9, "flicker_rate": 0.03, "fog_density": 0.015, "hum_db": -28},
+  "border_openings": [3, 6],
+  "border_type": "open",
+  "loop_rate": 0.25,
+  "passages": [{"to": "L7", "weight": 2}, {"to": "L5", "weight": 2}, {"to": "L0", "weight": 2}, {"to": "L3", "weight": 1}],
+  "passage_region": 3,
+  "passage_rate": 0.25,
+  "escape": true,
+  "zones": [{"id": "classes", "weight": 5, "light": 1.0, "bias": {}}, {"id": "commons", "weight": 2, "light": 1.0, "bias": {"open": 6, "maze": 2}}, {"id": "evening", "weight": 1, "light": 0.5, "bias": {"corridor": 2}}]
+}

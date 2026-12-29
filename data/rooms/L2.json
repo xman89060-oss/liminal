@@ -1,0 +1,14 @@
+[
+{"id":"L2_filler","footprint":[1,1],"sockets":["0,0,N","0,0,E","0,0,S","0,0,W"],"weight":1,"tags":["filler"],"note":"補空隙的通道格"},
+{"id":"L2_pipe_short","footprint":[4,1],"sockets":["1,0,N","3,0,E","2,0,S","0,0,W"],"weight":14,"tags":["corridor"],"note":"短管廊"},
+{"id":"L2_pipe_long","footprint":[8,1],"sockets":["2,0,N","7,0,E","5,0,S","0,0,W"],"weight":14,"tags":["corridor"],"note":"長管廊，熱氣遮住盡頭"},
+{"id":"L2_pipe_side_doors","footprint":[6,1],"sockets":["0,0,W","5,0,E","1,0,N,door","3,0,S,door","4,0,N,door"],"weight":8,"tags":["corridor"],"note":"一排相同的鐵門"},
+{"id":"L2_junction","footprint":[2,2],"sockets":["0,0,N","1,0,N","1,0,E","1,1,E","0,1,S","1,1,S","0,0,W","0,1,W"],"weight":9,"tags":["small"],"note":"管線交會點"},
+{"id":"L2_valve_room","footprint":[3,2],"sockets":["1,0,N,door","1,1,S,door","0,1,W,door"],"weight":7,"tags":["small"],"note":"閥門間"},
+{"id":"L2_boiler_rows","footprint":[5,3],"sockets":["0,0,N","4,0,N","4,0,E","4,2,E","0,2,S","4,2,S","0,0,W","0,2,W"],"weight":5,"tags":["open"],"layout":"aisles","params":{"width":0.4},"note":"鍋爐之間的窄道"},
+{"id":"L2_duct_maze","footprint":[5,5],"sockets":["0,0,N","3,0,N","4,1,E","4,4,E","1,4,S","4,4,S","0,0,W","0,3,W"],"weight":6,"tags":["maze"],"layout":"partitions","params":{"density":0.95},"note":"幾乎沒有迴路的管道迷宮"},
+{"id":"L2_dead_end","footprint":[3,1],"sockets":["0,0,W"],"weight":5,"tags":["corridor"],"note":"被牆封住的管廊"},
+{"id":"L2_tank_hall","footprint":[6,5],"sockets":["1,0,N","4,0,N","5,2,E","1,4,S","4,4,S","0,2,W"],"weight":1,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.8},"height_scale":2.0,"note":"巨大儲槽，突然變高的天花板"},
+{"id":"L2_silent_room","footprint":[4,4],"sockets":["1,3,S,door","2,0,N,door"],"weight":1,"tags":["landmark"],"note":"唯一沒有震動聲的空房"},
+{"id":"L2_passage","footprint":[2,2],"sockets":["0,1,S,door"],"weight":1,"tags":["passage"],"note":"通往其他世界的小房間"}
+]
