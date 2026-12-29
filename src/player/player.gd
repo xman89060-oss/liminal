@@ -9,6 +9,8 @@ const TOUCH_SENSITIVITY: float = 0.005
 
 var peer_id: int = 1
 var water_depth: float = 0.0
+## 滑鼠與觸控轉視角的共同倍率，由設定畫面決定。
+var look_sensitivity: float = 1.0
 
 var _input_enabled: bool = true
 var _touch: TouchInput = TouchInput.new()
@@ -101,8 +103,9 @@ func _count_steps(distance: float) -> void:
 
 
 func _look(delta: Vector2) -> void:
-	rotate_y(-delta.x)
-	_head.rotation.x = PlayerMotion.pitch(_head.rotation.x, -delta.y)
+	var turn: Vector2 = delta * look_sensitivity
+	rotate_y(-turn.x)
+	_head.rotation.x = PlayerMotion.pitch(_head.rotation.x, -turn.y)
 
 
 func _update_fov() -> void:
