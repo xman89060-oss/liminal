@@ -10,5 +10,11 @@
 {"id":"L5_break_area","footprint":[4,3],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","3,0,E","3,1,E","3,2,E","0,2,S","1,2,S","2,2,S","3,2,S","0,0,W","0,1,W","0,2,W"],"weight":7,"tags":["open"],"layout":"blocks","params":{"width":0.3,"density":0.4},"note":"咖啡還是溫的休息區"},
 {"id":"L5_empty_floor","footprint":[8,8],"sockets":["0,0,N","1,0,N","2,0,N","3,0,N","4,0,N","5,0,N","6,0,N","7,0,N","7,0,E","7,1,E","7,2,E","7,3,E","7,4,E","7,5,E","7,6,E","7,7,E","0,7,S","1,7,S","2,7,S","3,7,S","4,7,S","5,7,S","6,7,S","7,7,S","0,0,W","0,1,W","0,2,W","0,3,W","0,4,W","0,5,W","0,6,W","0,7,W"],"weight":3,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.16},"note":"全部搬空，只剩地毯上的桌腳壓痕"},
 {"id":"L5_one_desk","footprint":[6,5],"sockets":["3,0,N","5,2,E","3,4,S","0,2,W"],"weight":2,"tags":["landmark"],"note":"正中央只有一張亮著檯燈的桌子"},
+{"id":"L5_supply_run","footprint":[1,5],"sockets":["0,0,N,door","0,4,S,door","0,2,E,door"],"weight":3,"tags":["corridor","small"],"note":"兩側整排清空的文具架，走道窄而直"},
+{"id":"L5_booth_row","footprint":[8,2],"sockets":["0,0,W","0,1,W","7,0,E","7,1,E","2,0,N,door","5,0,N,door","2,1,S,door","5,1,S,door"],"weight":7,"tags":["maze","corridor"],"layout":"partitions","params":{"density":0.9},"note":"一長條隔成小間的電話座位，得在隔板間左右穿行"},
+{"id":"L5_loose_screens","footprint":[5,4],"sockets":["0,0,N","2,0,N","4,0,N","4,1,E","4,2,E","0,3,S","2,3,S","4,3,S","0,1,W","0,2,W"],"weight":8,"tags":["open"],"layout":"stubs","params":{"density":0.55},"note":"零散的屏風沒有圍成任何座位，視線走幾步就被擋住"},
+{"id":"L5_waiting_reception","footprint":[4,3],"sockets":["1,0,N,door","2,0,N,door","3,1,E","1,2,S","2,2,S","0,1,W"],"weight":6,"tags":["open"],"layout":"blocks","params":{"width":0.45,"density":0.7},"note":"接待區的等候椅全朝同一面牆，像還在叫號"},
+{"id":"L5_training_auditorium","footprint":[4,5],"sockets":["0,0,N,door","3,0,N,door","3,2,E,door","0,4,S,door","3,4,S,door","0,2,W,door"],"weight":4,"tags":["open"],"layout":"aisles","params":{"width":0.35},"note":"培訓室的成排座椅面向空白的牆，一個座位也沒被推開"},
+{"id":"L5_manager_atrium","footprint":[6,6],"sockets":["2,0,N","3,0,N","5,2,E","5,3,E","2,5,S","3,5,S","0,2,W","0,3,W"],"weight":2,"tags":["open","landmark"],"layout":"blocks","params":{"width":0.5,"density":0.2},"height_scale":2.2,"note":"天花板挑高兩層，空地上散著好幾張一模一樣的主管桌"},
 {"id":"L5_passage","footprint":[2,2],"sockets":["0,1,S,door","1,1,E,door"],"weight":1,"tags":["passage"],"note":"電梯廳，樓層按鈕沒有數字"}
 ]
