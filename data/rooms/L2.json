@@ -10,5 +10,11 @@
 {"id":"L2_dead_end","footprint":[3,1],"sockets":["0,0,W"],"weight":5,"tags":["corridor"],"note":"被牆封住的管廊"},
 {"id":"L2_tank_hall","footprint":[6,5],"sockets":["1,0,N","4,0,N","5,2,E","1,4,S","4,4,S","0,2,W"],"weight":1,"tags":["open","landmark"],"layout":"pillars","params":{"every":2,"width":0.8},"height_scale":2.0,"note":"巨大儲槽，突然變高的天花板"},
 {"id":"L2_silent_room","footprint":[4,4],"sockets":["1,3,S,door","2,0,N,door"],"weight":1,"tags":["landmark"],"note":"唯一沒有震動聲的空房"},
+{"id":"L2_jog_run","footprint":[6,2],"sockets":["0,0,W","0,1,W","5,0,E","5,1,E","0,0,N","2,0,N","4,0,N","1,1,S","3,1,S","5,1,S"],"weight":8,"tags":["corridor"],"layout":"partitions","params":{"density":1.0},"note":"走幾步就直角一拐的窄道，拐錯就是死角"},
+{"id":"L2_twin_run","footprint":[6,2],"sockets":["0,0,W","0,1,W","5,0,E","5,1,E","0,0,N","3,0,N","2,1,S","5,1,S"],"weight":7,"tags":["corridor"],"layout":"aisles","params":{"width":0.25},"note":"隔著空貨架看得到另一條走道，得走到盡頭才繞得過去"},
+{"id":"L2_lockers_squeeze","footprint":[5,1],"sockets":["0,0,W","4,0,E","2,0,N,door","2,0,S,door"],"weight":8,"tags":["corridor"],"note":"兩側置物櫃把窄廊又擠掉一截"},
+{"id":"L2_core_ring","footprint":[2,2],"sockets":["0,0,N","1,0,N","1,0,E","1,1,E","0,1,S","1,1,S","0,0,W","0,1,W"],"weight":5,"tags":["small"],"layout":"pillars","params":{"width":0.75},"note":"實心機組佔掉房間中央，只剩一圈窄環道"},
+{"id":"L2_waiting_run","footprint":[4,1],"sockets":["0,0,W","3,0,E","2,0,N,door","1,0,S,door"],"weight":3,"tags":["corridor"],"layout":"blocks","params":{"width":0.6,"density":1.0},"note":"管廊正中央一排接一排的候診椅，只能貼牆走"},
+{"id":"L2_riser_shaft","footprint":[2,2],"sockets":["0,0,N","1,0,N","1,0,E","1,1,E","0,1,S","1,1,S","0,0,W","0,1,W"],"weight":1,"tags":["landmark"],"height_scale":3.0,"note":"窄廊中突然拔高的豎井，燈掛在七公尺上方"},
 {"id":"L2_passage","footprint":[2,2],"sockets":["0,1,S,door"],"weight":1,"tags":["passage"],"note":"通往其他世界的小房間"}
 ]
