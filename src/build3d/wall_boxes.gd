@@ -2,6 +2,8 @@ class_name WallBoxes
 extends RefCounted
 ## 把 ChunkPlan 轉成牆體的軸向方塊（chunk 本地座標，單位公尺）。純資料，不含節點。
 
+const RoomFixtures: GDScript = preload("res://src/build3d/room_fixtures.gd")
+
 class Box:
 	extends RefCounted
 	var aabb: AABB
@@ -69,7 +71,7 @@ static func walls(plan: ChunkPlan, level: Dictionary) -> Array[Box]:
 	return out
 
 
-## 房間內部的半截牆、隔間與柱子，一律頂到天花板。
+## 房間內部的半截牆、隔間與柱子（一律頂到天花板），以及固定物的佔地。
 static func obstacles(plan: ChunkPlan, level: Dictionary) -> Array[Box]:
 	var cell: float = level["cell_size"]
 	var out: Array[Box] = []
@@ -81,6 +83,8 @@ static func obstacles(plan: ChunkPlan, level: Dictionary) -> Array[Box]:
 		for rect: Rect2 in RoomLayout.build(room):
 			var bounds: AABB = AABB(Vector3(rect.position.x * cell, 0, rect.position.y * cell), Vector3(rect.size.x * cell, height, rect.size.y * cell))
 			out.append(Box.new(bounds, "pillar" if layout == "pillars" else "wall"))
+	for bounds: AABB in RoomFixtures.shape(plan, level).footprints:
+		out.append(Box.new(bounds, RoomFixtures.FOOTPRINT))
 	return out
 
 
