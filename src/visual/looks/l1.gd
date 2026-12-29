@@ -77,11 +77,19 @@ static func paint_shader() -> Shader:
 	return _paint_shader
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"detail_strength": 0.3, "specular_amount": 0.09},
+	"floor": {"detail_strength": 0.18, "specular_amount": 0.3, "specular_power": 44.0, "relief_strength": 0.9},
+	"ceiling": {"detail_strength": 0.2},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
 	# 遠處沒入冷灰的陰影，保留一點空氣感，讓空曠看得出深度
-	var haze: Color = (_color("wall", Color.GRAY) * Color(0.9, 0.97, 1.05)).darkened(0.62 + 0.3 * maxf(0.0, 1.0 - light))
+	var haze: Color = (_color("wall", Color.GRAY) * Color(0.9, 0.97, 1.05)).darkened(0.74 + 0.2 * maxf(0.0, 1.0 - light))
 	result.background_color = haze
 	result.fog_light_color = haze
 	result.ambient_light_color = Color.WHITE
@@ -283,3 +291,7 @@ static func _noise(seed_value: int, frequency: float) -> PackedByteArray:
 	var image: Image = noise.get_seamless_image(TEXTURE_SIZE, TEXTURE_SIZE)
 	image.convert(Image.FORMAT_L8)
 	return image.get_data()
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)

@@ -118,6 +118,14 @@ static var _skylight_shader: Shader
 static var _water_shader: Shader
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"relief_strength": 2.8, "detail_strength": 0.02, "specular_amount": 0.18, "specular_power": 60.0, "specular_variation": 0.15},
+	"floor": {"relief_strength": 2.8, "detail_strength": 0.05, "specular_amount": 0.25, "specular_power": 90.0, "specular_variation": 0.15},
+	"ceiling": {"relief_strength": 2.5, "detail_strength": 0.04, "specular_amount": 0.1, "specular_power": 60.0, "specular_variation": 0.15},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
@@ -254,3 +262,7 @@ func _build_lamp() -> ArrayMesh:
 	skylight.set_shader_parameter("intensity", 1.6)
 	mesh.surface_set_material(0, skylight)
 	return mesh
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)

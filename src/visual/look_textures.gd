@@ -72,6 +72,23 @@ static func build(pattern: String, seed_text: String) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## 細顆粒的法線圖（relief.gdshaderinc），所有世界共用。
+static func detail() -> ImageTexture:
+	const KEY: String = "detail"
+	if not _cache.has(KEY):
+		var noise: FastNoiseLite = FastNoiseLite.new()
+		noise.seed = KEY.hash() & 0x7fffffff
+		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		noise.frequency = 0.07
+		noise.fractal_octaves = 4
+		noise.fractal_gain = 0.65
+		var image: Image = noise.get_seamless_image(256, 256)
+		image.bump_map_to_normal_map(5.0)
+		image.generate_mipmaps()
+		_cache[KEY] = ImageTexture.create_from_image(image)
+	return _cache[KEY]
+
+
 ## 污漬分布圖，所有表面以不同比例取樣。
 static func grime(seed_text: String) -> ImageTexture:
 	var key: String = "grime|" + seed_text

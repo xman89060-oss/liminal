@@ -12,6 +12,23 @@ const LAMP_SIZE: Vector2 = Vector2(1.2, 0.6)
 const LAMP_FRAME: float = 0.06
 const LAMP_DROP: float = 0.01
 
+## 霧完全蓋住遠景的距離 = FOG_REACH / theme.fog_density。
+## 不可超過 GameWorld.VIEW_FOG，否則霧還沒蓋滿就被鏡頭裁掉。
+const FOG_REACH: float = 2.2
+## 這個比例的距離以內完全沒有霧，所在的房間保持清楚
+const FOG_NEAR: float = 0.12
+## 明亮區域的霧留一點點縫，遠處燈光隱約可見；暗區完全蓋掉
+const FOG_MAX_BRIGHT: float = 0.97
+
+## surface -> 凹凸與光澤的 shader 參數（relief.gdshaderinc）
+const RELIEF: Dictionary = {
+	"wall": {"relief_strength": 1.6, "detail_strength": 0.2, "specular_amount": 0.06, "specular_power": 18.0},
+	"floor": {"relief_strength": 2.0, "detail_strength": 0.4, "specular_amount": 0.1, "specular_power": 30.0},
+	"ceiling": {"relief_strength": 1.4, "detail_strength": 0.1, "specular_amount": 0.02, "specular_power": 12.0},
+	"prop": {"detail_strength": 0.15, "specular_amount": 0.2, "specular_power": 36.0, "object_light": 1.0},
+	"trim": {"detail_strength": 0.15, "specular_amount": 0.25, "specular_power": 36.0, "object_light": 1.0},
+}
+
 var _id: String
 var _theme: Dictionary
 var _cell: float = 4.0
@@ -34,7 +51,14 @@ static func create(level: Dictionary) -> LevelLook:
 ## surface：wall、floor、ceiling、pillar、prop、trim、water。同名回傳同一實例。
 func material(surface: String) -> Material:
 	if not _materials.has(surface):
-		_materials[surface] = _build_material(surface)
+		var built: Material = _build_material(surface)
+		var shaded: ShaderMaterial = built as ShaderMaterial
+		var relief: Dictionary = _relief(surface)
+		if shaded != null and not relief.is_empty():
+			shaded.set_shader_parameter("detail_map", LookTextures.detail())
+			for key: String in relief:
+				shaded.set_shader_parameter(key, relief[key])
+		_materials[surface] = built
 	return _materials[surface]
 
 
@@ -53,8 +77,13 @@ func environment(zone: Dictionary) -> Environment:
 	result.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	result.fog_enabled = true
 	result.fog_light_color = fog
-	# 暗區的霧稍濃
-	result.fog_density = float(_theme.get("fog_density", 0.015)) * (1.0 + maxf(0.0, 1.0 - light))
+	# 用距離霧：近處清楚，遠處漸漸沒入底色。距離整個世界固定，區域之間只差濃度
+	var reach: float = FOG_REACH / maxf(float(_theme.get("fog_density", 0.015)), 0.001)
+	result.fog_mode = Environment.FOG_MODE_DEPTH
+	result.fog_depth_begin = reach * FOG_NEAR
+	result.fog_depth_end = reach
+	result.fog_depth_curve = 1.0
+	result.fog_density = lerpf(FOG_MAX_BRIGHT, 1.0, clampf((1.0 - light) * 2.0, 0.0, 1.0))
 	return result
 
 
@@ -68,6 +97,11 @@ func lamp_mesh() -> Mesh:
 ## 表面使用的貼圖圖樣（見 look_textures.gd）。預設只用 theme 顏色加細顆粒。
 func _pattern(_surface: String) -> String:
 	return "grain"
+
+
+## 覆寫時以 RELIEF 為底，只改需要的值。
+func _relief(surface: String) -> Dictionary:
+	return RELIEF.get(surface, {})
 
 
 func _color(key: String, fallback: Color) -> Color:

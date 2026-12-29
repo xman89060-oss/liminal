@@ -89,12 +89,19 @@ static var _textures: Dictionary = {}
 static var _school_shader: Shader
 
 
+## 蓋掉 RELIEF 的部分值
+const SURFACE_FEEL: Dictionary = {
+	"wall": {"detail_strength": 0.2, "specular_amount": 0.14, "specular_power": 24.0},
+	"floor": {"relief_strength": 0.3, "detail_strength": 0.03, "specular_amount": 0.28, "specular_power": 60.0},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
 	# 越暗的區域越偏暖橘，像放學後的傍晚
 	var dusk: float = clampf((1.0 - light) * 2.0, 0.0, 1.0)
-	var haze: Color = _color("wall", Color.GRAY).darkened(0.4 + 0.35 * clampf(1.0 - light, 0.0, 1.0))
+	var haze: Color = _color("wall", Color.GRAY).darkened(0.58 + 0.25 * clampf(1.0 - light, 0.0, 1.0))
 	haze = haze.lerp(Color(haze.r * 1.25, haze.g * 0.93, haze.b * 0.72), dusk)
 	result.background_color = haze
 	result.fog_light_color = haze
@@ -293,3 +300,7 @@ static func _board(x: int, y: int) -> float:
 	var dx: int = mini(absi(lx - 11), absi(lx - half + 11))
 	var dy: int = mini(absi(ly - 11), absi(ly - half + 11))
 	return 0.82 if dx * dx + dy * dy <= 3 else 1.0
+
+
+func _relief(surface: String) -> Dictionary:
+	return super(surface).merged(SURFACE_FEEL.get(surface, {}), true)
