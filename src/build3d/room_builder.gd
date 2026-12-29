@@ -2,8 +2,10 @@ class_name RoomBuilder
 extends RefCounted
 ## 整個 chunk 的牆、地板、天花板、開口、燈具外觀與碰撞。
 ## 回傳節點以 chunk 西北角地面為原點，由呼叫端依 plan.coord 擺放。
-## 子節點：Mesh、Body、Lamps；呼叫端不必再擺燈具模型。
+## 子節點：Mesh、Body、Lamps，有階梯、滑梯等固定物時另有 Fixtures；呼叫端不必再擺燈具模型。
 
+const RoomFixtures: GDScript = preload("res://src/build3d/room_fixtures.gd")
+const Fixture: GDScript = preload("res://src/build3d/fixtures/fixture.gd")
 const OcclusionMap: GDScript = preload("res://src/build3d/occlusion_map.gd")
 
 const WORLD_LAYER: int = 1
@@ -23,9 +25,12 @@ static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D
 
 	var mesher: ChunkMesher = ChunkMesher.new()
 	for box: WallBoxes.Box in boxes:
-		mesher.box(box.surface, box.aabb)
+		if box.surface != RoomFixtures.FOOTPRINT:
+			mesher.box(box.surface, box.aabb)
 	mesher.quad("floor", Vector3.ZERO, Vector3(side, 0, 0), Vector3(0, 0, side), Vector3.UP)
 	for room: ChunkPlan.PlacedRoom in plan.rooms:
+		if RoomFixtures.replaces_ceiling(room):
+			continue
 		var rect: Rect2 = Rect2(Vector2(room.rect.position) * cell, Vector2(room.rect.size) * cell)
 		var height: float = WallBoxes.room_height(room, level)
 		mesher.quad("ceiling", Vector3(rect.position.x, height, rect.end.y), Vector3(rect.size.x, 0, 0), Vector3(0, 0, -rect.size.y), Vector3.DOWN)
@@ -37,10 +42,18 @@ static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D
 	var visual: MeshInstance3D = MeshInstance3D.new()
 	visual.name = "Mesh"
 	visual.mesh = mesher.mesh(look)
-	_add_occlusion(visual.mesh, OcclusionMap.bake(plan, level, boxes), side)
+	var occlusion: ImageTexture = OcclusionMap.bake(plan, level, boxes)
+	_add_occlusion(visual.mesh, occlusion, side)
 	root.add_child(visual)
-	boxes.append(WallBoxes.Box.new(AABB(Vector3(0, -FLOOR_THICKNESS, 0), Vector3(side, FLOOR_THICKNESS, side)), "floor"))
-	root.add_child(_body(boxes))
+	var fixtures: MeshInstance3D = RoomFixtures.build(plan, level, look, occlusion)
+	if fixtures != null:
+		root.add_child(fixtures)
+	var solid: Array[WallBoxes.Box] = boxes.filter(func(box: WallBoxes.Box) -> bool: return box.surface != RoomFixtures.FOOTPRINT)
+	solid.append(WallBoxes.Box.new(AABB(Vector3(0, -FLOOR_THICKNESS, 0), Vector3(side, FLOOR_THICKNESS, side)), "floor"))
+	var shape: Fixture = RoomFixtures.shape(plan, level)
+	for bounds: AABB in shape.boxes:
+		solid.append(WallBoxes.Box.new(bounds, RoomFixtures.FOOTPRINT))
+	root.add_child(_body(solid, shape.hulls))
 	root.add_child(_lamp_instances(lamps(plan, level), look.lamp_mesh()))
 	return root
 
@@ -83,7 +96,7 @@ static func lamps(plan: ChunkPlan, level: Dictionary) -> PackedVector3Array:
 
 
 ## 用 shape owner 而不是 CollisionShape3D 節點，一個 chunk 可省下數百個節點。
-static func _body(boxes: Array[WallBoxes.Box]) -> StaticBody3D:
+static func _body(boxes: Array[WallBoxes.Box], hulls: Array[PackedVector3Array]) -> StaticBody3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Body"
 	body.collision_layer = WORLD_LAYER
@@ -98,6 +111,10 @@ static func _body(boxes: Array[WallBoxes.Box]) -> StaticBody3D:
 		var id: int = body.create_shape_owner(body)
 		body.shape_owner_set_transform(id, Transform3D(Basis.IDENTITY, box.aabb.get_center()))
 		body.shape_owner_add_shape(id, shapes[size])
+	for points: PackedVector3Array in hulls:
+		var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+		hull.points = points
+		body.shape_owner_add_shape(body.create_shape_owner(body), hull)
 	return body
 
 
