@@ -10,6 +10,7 @@ const HEAD: float = 1.75
 ## 貼地的薄片不算阻擋
 const SILL: float = 0.05
 const SIGHT_STEP: float = 0.25
+const RoomFixtures: GDScript = preload("res://src/build3d/room_fixtures.gd")
 ## 依 yaw 0、90、180、270 度時的前方
 const FACINGS: Array[Vector3] = [Vector3.FORWARD, Vector3.LEFT, Vector3.BACK, Vector3.RIGHT]
 
@@ -19,6 +20,8 @@ var origin: Vector3
 
 var _cell: float
 var _boxes: Array[AABB] = []
+## 階梯、滑梯等固定物的佔地；上面可能站得了人
+var _fixtures: Array[AABB] = []
 ## 通道房間（cell 座標）。落點避開它，才不會一抵達就又被帶走。
 var _passage: Rect2i = Rect2i()
 
@@ -29,6 +32,8 @@ func _init(plan: ChunkPlan, level: Dictionary) -> void:
 	origin = Vector3(plan.coord.x, 0, plan.coord.y) * side
 	for box: WallBoxes.Box in WallBoxes.walls(plan, level) + WallBoxes.obstacles(plan, level):
 		_boxes.append(box.aabb)
+		if box.surface == RoomFixtures.FOOTPRINT:
+			_fixtures.append(box.aabb)
 	_boxes.append_array(PropBuilder.collect(plan, level).solids)
 	if plan.passage_room >= 0:
 		_passage = plan.rooms[plan.passage_room].rect
@@ -55,6 +60,18 @@ func is_clear(feet: Vector3, margin: float) -> bool:
 		if point.distance_to(point.clamp(low, high)) < margin:
 			return false
 	return true
+
+
+## 腳底高於地面、又在某個固定物的範圍內。離地的位置只可能是走上去之後存下的。
+func is_on_fixture(feet: Vector3) -> bool:
+	var local: Vector3 = feet - origin
+	if local.y <= SILL:
+		return false
+	for box: AABB in _fixtures:
+		var inside: bool = local.x >= box.position.x and local.x <= box.end.x and local.z >= box.position.z and local.z <= box.end.z
+		if inside and local.y <= box.end.y + SILL:
+			return true
+	return false
 
 
 ## 最靠近 chunk 中央、可以站人的 cell 中心。

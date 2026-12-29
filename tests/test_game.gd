@@ -60,6 +60,31 @@ func test_saved_position_is_restored_only_if_standable() -> String:
 	return ""
 
 
+## 階梯平台比地面高，站在上面存的檔要原地讀回；其他懸空或陷在固定物裡的位置仍退回落點。
+func test_saved_position_on_a_fixture_is_restored() -> String:
+	var level: Dictionary = LevelData.level("L3")
+	var generator: MapGenerator = LevelData.generator(1, "L3")
+	for x: int in 400:
+		var plan: ChunkPlan = generator.generate(Vector2i(x, 0))
+		for room: ChunkPlan.PlacedRoom in plan.rooms:
+			if str(room.template.get("params", {}).get("fixture", "")) != "steps":
+				continue
+			var space: ChunkSpace = ChunkSpace.new(plan, level)
+			var middle: Vector2 = Rect2(room.rect).get_center() * float(level["cell_size"])
+			var top: float = 0.0
+			for box: WallBoxes.Box in WallBoxes.obstacles(plan, level):
+				if Rect2(box.aabb.position.x, box.aabb.position.z, box.aabb.size.x, box.aabb.size.z).has_point(middle):
+					top = box.aabb.end.y
+			var deck: Vector3 = space.origin + Vector3(middle.x, top, middle.y)
+			if top <= 0.5 or GameWorld.start_pose(space, {"position": deck, "yaw": 1.0})["position"] != deck:
+				return "平台上的存檔位置沒有讀回：%s" % deck
+			for bad: Vector3 in [deck + Vector3(0, 1.0, 0), Vector3(deck.x, 0, deck.z)]:
+				if GameWorld.start_pose(space, {"position": bad})["position"] == bad:
+					return "懸空或陷在平台裡的位置應回落點：%s" % bad
+			return ""
+	return "找不到有階梯的 chunk"
+
+
 ## 不放進場景樹，手動推進影格走完整個流程：開局、傳送到通道旁、走進通道、讀檔、逃脫。
 func test_passage_switches_world_and_save_resumes_there() -> String:
 	var original: String = SaveGame.path
