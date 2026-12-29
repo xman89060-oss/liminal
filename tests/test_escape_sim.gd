@@ -29,6 +29,35 @@ func test_exit_is_reachable_on_foot() -> String:
 	return ""
 
 
+## 房內隔間牆要擋路，但整個 chunk 仍要走得通。
+func test_inner_walls_block_moves_without_sealing_cells() -> String:
+	var world: World = World.new(1, "L0")
+	var blocked: int = 0
+	for i: int in 6:
+		var coord: Vector2i = Vector2i(i, 1)
+		var walker: Walker = Walker.new(true, MapRandom.rng([1, "walls"]))
+		walker.arrive(world, Sim.center_of(coord))
+		var inside: Rect2i = Rect2i(coord * MapGenerator.SIZE, Vector2i.ONE * MapGenerator.SIZE)
+		var reached: Dictionary = {walker.at: true}
+		var queue: Array[Vector2i] = [walker.at]
+		while not queue.is_empty():
+			var cell: Vector2i = queue.pop_back()
+			for direction: int in 4:
+				var next: Vector2i = cell + MapGenerator.STEP[direction]
+				if not inside.has_point(next):
+					continue
+				if not world.can_move(cell, direction):
+					var data: World.Chunk = world.chunk(coord)
+					blocked += int(data.room_of[World.index_of(cell)] == data.room_of[World.index_of(next)])
+					continue
+				if not reached.has(next):
+					reached[next] = true
+					queue.append(next)
+		if reached.size() != MapGenerator.SIZE * MapGenerator.SIZE:
+			return "chunk %s 只走得到 %d 格" % [coord, reached.size()]
+	return "" if blocked > 0 else "沒有任何房內牆擋路"
+
+
 ## 每個有線索的世界，走得到並看得到線索。
 func test_clues_can_be_found() -> String:
 	var world_seed: int = 2

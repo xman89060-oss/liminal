@@ -75,8 +75,25 @@ func chunk(coord: Vector2i) -> Chunk:
 			if room == plan.clue_room:
 				flag |= CLUE_FLAG
 			result.flags[z * SIZE + x] = flag
+	for room: ChunkPlan.PlacedRoom in plan.rooms:
+		if room.template.get("layout", "empty") == "partitions":
+			_add_inner_walls(result, room)
 	chunks[coord] = result
 	return result
+
+
+## 房內隔間牆整段擋在兩個 cell 之間；其他障礙物都繞得過去，不影響走法。
+func _add_inner_walls(data: Chunk, room: ChunkPlan.PlacedRoom) -> void:
+	for wall: Rect2 in RoomLayout.build(room):
+		var upright: bool = wall.size.x < wall.size.y
+		var side: int = MapGenerator.E if upright else MapGenerator.S
+		# 牆後面那一格
+		var line: Vector2i = Vector2i(roundi(wall.get_center().x), int(wall.position.y))
+		if not upright:
+			line = Vector2i(int(wall.position.x), roundi(wall.get_center().y))
+		var before: Vector2i = line - MapGenerator.STEP[side]
+		data.moves[index_of(before)] &= ~(1 << side)
+		data.moves[index_of(line)] &= ~(1 << ((side + 2) % 4))
 
 
 func can_move(at: Vector2i, direction: int) -> bool:
