@@ -123,7 +123,7 @@ func torus(center: Vector3, axis: Vector3, major: float, minor: float, segments:
 ## 打褶的布幕，正面朝區域座標的 +Z。
 func pleats(center: Vector3, size: Vector2, surface: String = "prop") -> void:
 	var basis: Basis = _basis()
-	_add(surface, PropShapes.pleats(size.x, size.y, 0.13, 0.018), basis, basis, _point(center))
+	_add(surface, PropShapes.pleats(size.x, size.y, 0.14, 0.033), basis, basis, _point(center))
 
 
 ## 鋪桌巾的圓桌，base 為地面上的圓心。

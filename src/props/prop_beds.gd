@@ -51,7 +51,7 @@ static func ward_bed(batch: PropBatch, size: Vector2) -> float:
 	if batch.fine:
 		for turn: int in 4:
 			var across: float = size.x if turn % 2 == 0 else size.y
-			var out: float = (size.y if turn % 2 == 0 else size.x) * 0.5 - 0.025
+			var out: float = (size.y if turn % 2 == 0 else size.x) * 0.5 - 0.04
 			batch.push(Vector3.ZERO, turn)
 			batch.pleats(Vector3(0, 1.18, out), Vector2(across - 0.08, 1.66))
 			batch.pop()
