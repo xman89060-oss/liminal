@@ -1,0 +1,84 @@
+class_name RoomBuilder
+extends RefCounted
+## 整個 chunk 的牆、地板、天花板、開口、燈具外觀與碰撞。
+## 回傳節點以 chunk 西北角地面為原點，由呼叫端依 plan.coord 擺放。
+## 子節點：Mesh、Body、Lamps；呼叫端不必再擺燈具模型。
+
+const WORLD_LAYER: int = 1
+const FLOOR_THICKNESS: float = 1.0
+## cell 小於這個邊長時燈具隔格放置，避免過密
+const SPARSE_CELL: float = 3.0
+
+
+static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D:
+	var boxes: Array[WallBoxes.Box] = WallBoxes.walls(plan, level)
+	boxes.append_array(WallBoxes.obstacles(plan, level))
+	boxes = WallBoxes.merged(boxes)
+	var cell: float = level["cell_size"]
+	var side: float = MapGenerator.SIZE * cell
+
+	var mesher: ChunkMesher = ChunkMesher.new()
+	for box: WallBoxes.Box in boxes:
+		mesher.box(box.surface, box.aabb)
+	mesher.quad("floor", Vector3.ZERO, Vector3(side, 0, 0), Vector3(0, 0, side), Vector3.UP)
+	for room: ChunkPlan.PlacedRoom in plan.rooms:
+		var rect: Rect2 = Rect2(Vector2(room.rect.position) * cell, Vector2(room.rect.size) * cell)
+		var height: float = WallBoxes.room_height(room, level)
+		mesher.quad("ceiling", Vector3(rect.position.x, height, rect.end.y), Vector3(rect.size.x, 0, 0), Vector3(0, 0, -rect.size.y), Vector3.DOWN)
+
+	var root: Node3D = Node3D.new()
+	root.name = "Chunk_%d_%d" % [plan.coord.x, plan.coord.y]
+	var visual: MeshInstance3D = MeshInstance3D.new()
+	visual.name = "Mesh"
+	visual.mesh = mesher.mesh(look)
+	root.add_child(visual)
+	boxes.append(WallBoxes.Box.new(AABB(Vector3(0, -FLOOR_THICKNESS, 0), Vector3(side, FLOOR_THICKNESS, side)), "floor"))
+	root.add_child(_body(boxes))
+	root.add_child(_lamp_instances(lamps(plan, level), look.lamp_mesh()))
+	return root
+
+
+## 燈具的天花板貼附點（chunk 本地座標），順序固定為先 z 後 x。
+static func lamps(plan: ChunkPlan, level: Dictionary) -> PackedVector3Array:
+	var cell: float = level["cell_size"]
+	var sparse: bool = cell < SPARSE_CELL
+	var result: PackedVector3Array = PackedVector3Array()
+	for z: int in MapGenerator.SIZE:
+		for x: int in MapGenerator.SIZE:
+			if sparse and (x + z) % 2 == 1:
+				continue
+			var height: float = WallBoxes.room_height(plan.rooms[plan.room_at(x, z)], level)
+			result.append(Vector3((x + 0.5) * cell, height, (z + 0.5) * cell))
+	return result
+
+
+## 用 shape owner 而不是 CollisionShape3D 節點，一個 chunk 可省下數百個節點。
+static func _body(boxes: Array[WallBoxes.Box]) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = WORLD_LAYER
+	body.collision_mask = 0
+	var shapes: Dictionary = {}
+	for box: WallBoxes.Box in boxes:
+		var size: Vector3 = box.aabb.size
+		if not shapes.has(size):
+			var shape: BoxShape3D = BoxShape3D.new()
+			shape.size = size
+			shapes[size] = shape
+		var id: int = body.create_shape_owner(body)
+		body.shape_owner_set_transform(id, Transform3D(Basis.IDENTITY, box.aabb.get_center()))
+		body.shape_owner_add_shape(id, shapes[size])
+	return body
+
+
+static func _lamp_instances(positions: PackedVector3Array, mesh: Mesh) -> MultiMeshInstance3D:
+	var multi: MultiMesh = MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = positions.size()
+	for i: int in positions.size():
+		multi.set_instance_transform(i, Transform3D(Basis.IDENTITY, positions[i]))
+	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	instance.name = "Lamps"
+	instance.multimesh = multi
+	return instance
