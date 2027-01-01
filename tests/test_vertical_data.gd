@@ -118,6 +118,28 @@ func test_pillar_blocking_ramp_is_rejected() -> String:
 	return _expect_all([[_relief([pit], extra), "走不到"]])
 
 
+## 落差邊對較低的一側是牆：柱子和坑壁之間要塞得下玩家（直徑 0.6 m）。
+func test_gap_between_pillar_and_pit_wall_must_fit_player() -> String:
+	var narrow: Dictionary = {"type": "pit", "rect": [1.8125, 0.8, 0.375, 2], "depth": 1.0, "ramps": ["N"]}
+	var wide: Dictionary = {"type": "pit", "rect": [1.625, 0.8, 0.75, 2], "depth": 1.0, "ramps": ["N"]}
+	var extra: Dictionary = {"layout": "pillars", "params": {"width": 0.16}}
+	var out: String = _relief([wide], extra)
+	return out if not out.is_empty() else _expect_all([[_relief([narrow], extra), "走不到"]])
+
+
+func test_ramp_top_needs_room_to_step_off() -> String:
+	var platform: Dictionary = {"type": "platform", "rect": [1, 3.25, 2, 1], "height": 0.9, "ramps": ["W"]}
+	var out: String = _relief([_pit(), platform])
+	if not out.is_empty():
+		return out
+	var cases: Array = []
+	for z: float in [3.0125, 3.05]:
+		var close: Dictionary = platform.duplicate()
+		close["rect"] = [1, z, 2, 1]
+		cases.append([_relief([_pit(), close]), "走不到"])
+	return _expect_all(cases)
+
+
 func test_valid_decks_and_links_pass() -> String:
 	return _linked(_decks())
 

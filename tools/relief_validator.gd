@@ -118,40 +118,31 @@ func _check_reachable(room: Dictionary, cell: float, id: String) -> void:
 			return
 
 
-## 用所有矩形的邊切出格子，每格內是同一個平面；共用邊兩端高度相同才走得過去。
+## 判斷玩家中心走得到哪裡：柱子與落差邊都佔掉玩家半徑的寬度，共用邊兩端高度相同才走得過去。
+## 每塊空地與每一片坡面、平面都要走得到。
 func _all_walkable(room: ChunkPlan.PlacedRoom, cell: float) -> bool:
 	var pieces: Array[Dictionary] = RoomRelief.pieces(room, {"cell_size": cell})
-	var pillars: Array[Rect2] = []
+	var blocked: Array[Rect2] = []
 	if room.template.get("layout", "empty") == "pillars":
 		for rect: Rect2 in RoomLayout.build(room):
-			pillars.append(Rect2(rect.position * cell, rect.size * cell).grow(PLAYER_RADIUS))
+			blocked.append(Rect2(rect.position * cell, rect.size * cell).grow(PLAYER_RADIUS))
 	var size: Vector2 = Vector2(room.rect.size) * cell
-	var xs: PackedFloat32Array = [0.0, size.x]
-	var zs: PackedFloat32Array = [0.0, size.y]
-	var rects: Array[Rect2] = pillars.duplicate()
+	var rects: Array[Rect2] = []
 	for piece: Dictionary in pieces:
 		rects.append(piece["rect"])
-	for rect: Rect2 in rects:
-		xs.append_array([clampf(rect.position.x, 0.0, size.x), clampf(rect.end.x, 0.0, size.x)])
-		zs.append_array([clampf(rect.position.y, 0.0, size.y), clampf(rect.end.y, 0.0, size.y)])
-	xs = _merged(xs)
-	zs = _merged(zs)
+	blocked.append_array(_wall_zones(pieces, _breaks(rects, size.x, 0), _breaks(rects, size.y, 1)))
+	rects.append_array(blocked)
+	var xs: PackedFloat32Array = _breaks(rects, size.x, 0)
+	var zs: PackedFloat32Array = _breaks(rects, size.y, 1)
 	var columns: int = xs.size() - 1
 	var rows: int = zs.size() - 1
-	var floor_piece: Dictionary = {"from": 0.0, "to": 0.0}
-	# 每格是一個片段，柱子佔住的是 null
+	# 每格是一個片段，玩家中心到不了的是 null
 	var grid: Array = []
 	for j: int in rows:
 		for i: int in columns:
 			var center: Vector2 = Vector2(xs[i] + xs[i + 1], zs[j] + zs[j + 1]) / 2.0
-			if pillars.any(func(rect: Rect2) -> bool: return rect.has_point(center)):
-				grid.append(null)
-				continue
-			var under: Dictionary = floor_piece
-			for piece: Dictionary in pieces:
-				if (piece["rect"] as Rect2).has_point(center):
-					under = piece
-			grid.append(under)
+			var taken: bool = blocked.any(func(rect: Rect2) -> bool: return rect.has_point(center))
+			grid.append(null if taken else _piece_at(pieces, center))
 	# 第 0 格是房間角落，一定是平地
 	var seen: Dictionary = {0: true}
 	var queue: Array[int] = [0]
@@ -170,7 +161,51 @@ func _all_walkable(room: ChunkPlan.PlacedRoom, cell: float) -> bool:
 			if [from, to].all(func(p: Vector2) -> bool: return absf(RoomRelief.sample(grid[index], p) - RoomRelief.sample(grid[other], p)) < SAME_HEIGHT):
 				seen[other] = true
 				queue.append(other)
-	return seen.size() == grid.size() - grid.count(null)
+	var reached: Array = seen.keys().map(func(i: int) -> Dictionary: return grid[i])
+	return seen.size() == grid.size() - grid.count(null) and pieces.all(func(piece: Dictionary) -> bool: return piece in reached)
+
+
+## 高度接不起來的邊對較低的一側是牆，玩家中心要離它一個半徑；較高的一側只是落差。
+func _wall_zones(pieces: Array[Dictionary], xs: PackedFloat32Array, zs: PackedFloat32Array) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for j: int in zs.size() - 1:
+		for i: int in xs.size() - 1:
+			var here: Dictionary = _piece_at(pieces, Vector2(xs[i] + xs[i + 1], zs[j] + zs[j + 1]) / 2.0)
+			if i + 2 < xs.size():
+				var east: Dictionary = _piece_at(pieces, Vector2(xs[i + 1] + xs[i + 2], zs[j] + zs[j + 1]) / 2.0)
+				_add_walls(out, here, east, Vector2(xs[i + 1], zs[j]), Vector2(xs[i + 1], zs[j + 1]), Vector2.RIGHT)
+			if j + 2 < zs.size():
+				var south: Dictionary = _piece_at(pieces, Vector2(xs[i] + xs[i + 1], zs[j + 1] + zs[j + 2]) / 2.0)
+				_add_walls(out, here, south, Vector2(xs[i], zs[j + 1]), Vector2(xs[i + 1], zs[j + 1]), Vector2.DOWN)
+	return out
+
+
+## from～to 是 a、b 的共用邊，toward 是 a 指向 b 的單位向量。
+func _add_walls(out: Array[Rect2], a: Dictionary, b: Dictionary, from: Vector2, to: Vector2, toward: Vector2) -> void:
+	var first: float = RoomRelief.sample(a, from) - RoomRelief.sample(b, from)
+	var last: float = RoomRelief.sample(a, to) - RoomRelief.sample(b, to)
+	var margin: Vector2 = (Vector2.ONE - toward) * PLAYER_RADIUS
+	var zone: Rect2 = Rect2(from - margin, to - from + margin * 2.0 + toward * PLAYER_RADIUS)
+	if minf(first, last) <= -SAME_HEIGHT:
+		out.append(Rect2(zone.position - toward * PLAYER_RADIUS, zone.size))
+	if maxf(first, last) >= SAME_HEIGHT:
+		out.append(zone)
+
+
+func _piece_at(pieces: Array[Dictionary], point: Vector2) -> Dictionary:
+	for piece: Dictionary in pieces:
+		if (piece["rect"] as Rect2).has_point(point):
+			return piece
+	return {"from": 0.0, "to": 0.0}
+
+
+## 房間兩端加上所有矩形在該軸的邊，切出的每格內高度是同一個平面。
+func _breaks(rects: Array[Rect2], length: float, axis: int) -> PackedFloat32Array:
+	var values: PackedFloat32Array = [0.0, length]
+	for rect: Rect2 in rects:
+		values.append(clampf(rect.position[axis], 0.0, length))
+		values.append(clampf(rect.end[axis], 0.0, length))
+	return _merged(values)
 
 
 func _merged(values: PackedFloat32Array) -> PackedFloat32Array:
