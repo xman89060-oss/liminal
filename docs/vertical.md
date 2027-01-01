@@ -54,7 +54,7 @@
 開口邊緣除了入口那一側都要有欄杆（`hole` 除外，洞沒有欄杆）。
 
 ### 生成（決定性）
-`generate(coord, deck)` 只依 `(world_seed, level_id, coord, deck)`。0 層沿用現在的亂數 key；其他層在 key 後加 `"d", deck`。
+`generate(coord, deck)` 只依 `(world_seed, level_id, coord, deck)`。0 層沿用現在的亂數 key；其他層在 key 後加 `"d", deck`（長視線 `vista_rate` 例外：各層共用，不加層）。
 
 樓板 `s` 夾在 `s` 層與 `s+1` 層之間（`min ≤ s < max`）。兩層的 chunk 都呼叫同一個純函式 `slab_links(coord, s)`（key：`"slab", x, z, s`），所以先生成哪一層結果都一樣，做法與現在的「共用邊開口」相同。
 
