@@ -155,3 +155,41 @@ func test_layouts_never_block_sockets() -> String:
 					if blocked[goal] != 2:
 						return "%s 有走不到的 socket" % template["id"]
 	return ""
+
+
+## 長視線上的房間交界要打開、隔間牆要拆掉，跨 chunk 邊界也一樣。
+func test_vistas_open_straight_lines() -> String:
+	var generator: MapGenerator = LevelData.generator(7, "L0")
+	var checked: int = 0
+	for i: int in 12:
+		var coord: Vector2i = Vector2i(i % 4, i / 4)
+		var plan: ChunkPlan = generator.generate(coord)
+		var origin: Vector2i = coord * SIZE
+		for z: int in SIZE:
+			if generator.is_vista(MapGenerator.ROW, origin.y + z, origin.x + SIZE) and not plan.openings.has(Vector3i(SIZE - 1, z, MapGenerator.E)):
+				return "%s 第 %d 列的東側邊界沒打開" % [coord, z]
+			for x: int in SIZE - 1:
+				if not generator.is_vista(MapGenerator.ROW, origin.y + z, origin.x + x):
+					continue
+				var here: ChunkPlan.PlacedRoom = plan.rooms[plan.room_at(x, z)]
+				var there: ChunkPlan.PlacedRoom = plan.rooms[plan.room_at(x + 1, z)]
+				var socket: Vector3i = Vector3i(x, z, MapGenerator.E)
+				if here != there and here.sockets.has(socket) and there.sockets.has(Vector3i(x + 1, z, MapGenerator.W)):
+					checked += 1
+					if not plan.openings.has(socket):
+						return "%s (%d,%d) 長視線被交界牆擋住" % [coord, x, z]
+				if not here.template.get("layout", "empty") in ["stubs", "partitions"]:
+					continue
+				for rect: Rect2 in RoomLayout.build(here):
+					if rect.intersects(Rect2(x + 0.25, z + 0.25, 0.5, 0.5)):
+						return "%s (%d,%d) 長視線上還有牆" % [coord, x, z]
+		for x: int in SIZE:
+			for z: int in SIZE - 1:
+				if not generator.is_vista(MapGenerator.COLUMN, origin.x + x, origin.y + z):
+					continue
+				var above: ChunkPlan.PlacedRoom = plan.rooms[plan.room_at(x, z)]
+				var below: ChunkPlan.PlacedRoom = plan.rooms[plan.room_at(x, z + 1)]
+				var south: Vector3i = Vector3i(x, z, MapGenerator.S)
+				if above != below and above.sockets.has(south) and below.sockets.has(Vector3i(x, z + 1, MapGenerator.N)) and not plan.openings.has(south):
+					return "%s (%d,%d) 直向長視線被交界牆擋住" % [coord, x, z]
+	return "" if checked > 20 else "只檢查到 %d 個交界" % checked

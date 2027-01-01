@@ -3,7 +3,7 @@ extends RefCounted
 
 const DIRS: Array[String] = ["N", "E", "S", "W"]
 const ROOM_KEYS: Array[String] = ["id", "footprint", "sockets", "weight", "rotatable", "layout", "params", "tags", "height_scale", "water", "note", "rules", "entities", "interactions"]
-const LEVEL_KEYS: Array[String] = ["id", "name", "cell_size", "height", "theme", "border_openings", "border_type", "loop_rate", "passages", "passage_region", "passage_rate", "escape", "zones"]
+const LEVEL_KEYS: Array[String] = ["id", "name", "cell_size", "height", "theme", "border_openings", "border_type", "loop_rate", "vista_rate", "passages", "passage_region", "passage_rate", "escape", "zones"]
 const MAX_FOOTPRINT: int = 8
 const CHUNK_CELLS: int = 16
 
@@ -128,7 +128,7 @@ func _check_level(level: Variant, level_id: String, levels: Dictionary, rooms: V
 	if not level is Dictionary:
 		errors.append("%s: 必須是物件" % where)
 		return
-	if not _check_keys(level, LEVEL_KEYS.filter(func(k: String) -> bool: return k != "escape"), LEVEL_KEYS, where):
+	if not _check_keys(level, LEVEL_KEYS.filter(func(k: String) -> bool: return not k in ["escape", "vista_rate"]), LEVEL_KEYS, where):
 		return
 	if level["id"] != level_id:
 		errors.append("%s: id 與檔名不同" % where)
@@ -140,6 +140,9 @@ func _check_level(level: Variant, level_id: String, levels: Dictionary, rooms: V
 		errors.append("%s: border_type 必須是 wide 或 open" % where)
 	if not _is_number(level["loop_rate"]) or level["loop_rate"] < 0 or level["loop_rate"] > 1:
 		errors.append("%s: loop_rate 必須介於 0～1" % where)
+	var vista: Variant = level.get("vista_rate", 0)
+	if not _is_number(vista) or vista < 0 or vista > 1:
+		errors.append("%s: vista_rate 必須介於 0～1" % where)
 	if not _is_number(level["passage_rate"]) or level["passage_rate"] < 0 or level["passage_rate"] > 1:
 		errors.append("%s: passage_rate 必須介於 0～1" % where)
 	if not _is_int(level["passage_region"]) or level["passage_region"] < 3:

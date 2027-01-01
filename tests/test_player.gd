@@ -28,6 +28,10 @@ func test_pitch_and_fov_limits() -> String:
 		return "俯仰角沒有限制"
 	if PlayerMotion.vertical_fov(16.0 / 9.0) != PlayerMotion.BASE_FOV:
 		return "橫向畫面應使用基本視角"
+	var wide: float = PlayerMotion.vertical_fov(844.0 / 390.0)
+	var horizontal: float = rad_to_deg(atan(tan(deg_to_rad(wide) / 2.0) * 844.0 / 390.0)) * 2.0
+	if wide >= PlayerMotion.BASE_FOV or horizontal > PlayerMotion.MAX_HORIZONTAL_FOV + 0.01:
+		return "寬螢幕的水平視角太大：%f" % horizontal
 	var portrait: float = PlayerMotion.vertical_fov(0.46)
 	if portrait <= PlayerMotion.BASE_FOV or portrait > PlayerMotion.MAX_VERTICAL_FOV:
 		return "直向畫面視角不對：%f" % portrait
