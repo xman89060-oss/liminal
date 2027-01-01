@@ -31,8 +31,9 @@ static func pitch(current: float, delta: float) -> float:
 	return clampf(current + delta, -PITCH_LIMIT, PITCH_LIMIT)
 
 
-static func surface(water_depth: float) -> String:
-	return "water" if water_depth > WADE_DEPTH else "floor"
+## wade 是泡在裡面時的名稱（水或球池）。
+static func surface(water_depth: float, wade: String = "water") -> String:
+	return wade if water_depth > WADE_DEPTH else "floor"
 
 
 ## 直向手機若沿用固定的垂直視角，左右會窄到像在看門縫；太寬的畫面則限制水平視角。

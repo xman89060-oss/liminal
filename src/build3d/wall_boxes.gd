@@ -80,8 +80,15 @@ static func obstacles(plan: ChunkPlan, level: Dictionary) -> Array[Box]:
 		if not layout in WALL_LAYOUTS:
 			continue
 		var height: float = room_height(room, level)
+		var relief: Array[Dictionary] = RoomRelief.pieces(room, level)
 		for rect: Rect2 in RoomLayout.build(room):
-			var bounds: AABB = AABB(Vector3(rect.position.x * cell, 0, rect.position.y * cell), Vector3(rect.size.x * cell, height, rect.size.y * cell))
+			var area: Rect2 = Rect2(rect.position * cell, rect.size * cell)
+			# 站在下沉區裡的柱子往下延伸到坑底
+			var bottom: float = 0.0
+			for piece: Dictionary in relief:
+				if area.intersects(piece["rect"]):
+					bottom = minf(bottom, minf(piece["from"], piece["to"]))
+			var bounds: AABB = AABB(Vector3(area.position.x, bottom, area.position.y), Vector3(area.size.x, height - bottom, area.size.y))
 			out.append(Box.new(bounds, "pillar" if layout == "pillars" else "wall"))
 	for bounds: AABB in RoomFixtures.shape(plan, level).footprints:
 		out.append(Box.new(bounds, RoomFixtures.FOOTPRINT))

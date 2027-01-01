@@ -17,9 +17,7 @@ var surfaces: Dictionary = {}
 
 ## top_left、right、down 以「面向這個面的人」為準；Godot 以順時針為正面。
 func quad(surface_name: String, top_left: Vector3, right: Vector3, down: Vector3, normal: Vector3) -> void:
-	if not surfaces.has(surface_name):
-		surfaces[surface_name] = Surface.new()
-	var surface: Surface = surfaces[surface_name]
+	var surface: Surface = _surface(surface_name)
 	var base: int = surface.vertices.size()
 	for point: Vector3 in [top_left, top_left + right, top_left + right + down, top_left + down]:
 		surface.vertices.append(point)
@@ -30,13 +28,26 @@ func quad(surface_name: String, top_left: Vector3, right: Vector3, down: Vector3
 ## 各角自帶法線與 UV 的四邊形（圓管、斜面用）。角要依序繞一圈，順逆不拘，正面由法線決定。
 ## 面積為零的三角形略過。同一個 surface 不可混用 quad() 與 patch()。
 func patch(surface_name: String, corners: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])) -> void:
+	var surface: Surface = _surface(surface_name)
+	surface.uvs.append_array(uvs)
+	_append(surface, corners, normals)
+
+
+## 和 patch() 一樣，但四角共用法線、不帶 UV（以世界座標貼圖的坡面與側面），可以和 quad() 混用。
+func poly(surface_name: String, corners: PackedVector3Array, normal: Vector3) -> void:
+	_append(_surface(surface_name), corners, PackedVector3Array([normal, normal, normal, normal]))
+
+
+func _surface(surface_name: String) -> Surface:
 	if not surfaces.has(surface_name):
 		surfaces[surface_name] = Surface.new()
-	var surface: Surface = surfaces[surface_name]
+	return surfaces[surface_name]
+
+
+func _append(surface: Surface, corners: PackedVector3Array, normals: PackedVector3Array) -> void:
 	var base: int = surface.vertices.size()
 	surface.vertices.append_array(corners)
 	surface.normals.append_array(normals)
-	surface.uvs.append_array(uvs)
 	for triangle: Vector3i in [Vector3i(0, 1, 2), Vector3i(0, 2, 3)]:
 		var a: Vector3 = corners[triangle.x]
 		var facing: Vector3 = (corners[triangle.y] - a).cross(corners[triangle.z] - a)
