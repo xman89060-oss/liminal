@@ -4,6 +4,8 @@ extends RefCounted
 ## 規則：障礙物不可封住 socket，也不可把房間切成不連通的區域。
 
 const WALL: float = 0.05
+## 長視線在每格中央拆牆的寬度比例
+const LANE: float = 0.6
 
 
 ## 回傳座標以 chunk 為原點。
@@ -25,7 +27,21 @@ static func build(room: ChunkPlan.PlacedRoom) -> Array[Rect2]:
 			_blocks(out, size, params, random)
 	for i: int in out.size():
 		out[i].position += Vector2(room.rect.position)
+	# 只拆牆：柱子擋不住視線，家具拆掉整排會讓房間失去樣子
+	if room.template.get("layout", "empty") in ["stubs", "partitions"]:
+		return out.filter(func(rect: Rect2) -> bool: return not _in_lane(rect, room))
 	return out
+
+
+static func _in_lane(rect: Rect2, room: ChunkPlan.PlacedRoom) -> bool:
+	var edge: float = (1.0 - LANE) / 2
+	for z: int in room.clear_rows:
+		if rect.position.y < z + 1 - edge and rect.end.y > z + edge:
+			return true
+	for x: int in room.clear_columns:
+		if rect.position.x < x + 1 - edge and rect.end.x > x + edge:
+			return true
+	return false
 
 
 ## 內部格點上的柱子。every：每隔幾格一根；width：柱寬。

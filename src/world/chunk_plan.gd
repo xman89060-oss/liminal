@@ -10,6 +10,9 @@ class PlacedRoom:
 	## key = Vector3i(chunk 內 x, z, 方向)，value = socket 類型
 	var sockets: Dictionary = {}
 	var seed: int
+	## 長視線經過的橫列與直行（chunk 內 cell 編號），線上不放房內障礙物
+	var clear_rows: PackedInt32Array = PackedInt32Array()
+	var clear_columns: PackedInt32Array = PackedInt32Array()
 
 	func has_tag(tag: String) -> bool:
 		return tag in template.get("tags", [])

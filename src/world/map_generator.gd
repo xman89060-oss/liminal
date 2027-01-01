@@ -16,6 +16,11 @@ const ZONE_SPACING: int = 4
 const BIG_ROOM_AREA: int = 6
 const BIG_ROOM_TRIES: int = 30
 const PLACE_TRIES: int = 6
+## 長視線以這麼多格為一段決定有無，太長的直線反而假。
+const VISTA_SEGMENT: int = 24
+const ROW: int = 0
+const COLUMN: int = 1
+const VISTA_CACHE_LIMIT: int = 2048
 
 var _world_seed: int
 var _level: Dictionary
@@ -23,6 +28,8 @@ var _rooms: Array
 var _filler: Dictionary
 var _passages: Array = []
 var _escape: EscapePlan
+## Vector3i(axis, line, segment) -> bool。結果只由鍵決定，清掉重算也一樣。
+var _vistas: Dictionary = {}
 
 
 func _init(world_seed: int, level: Dictionary, rooms: Array, escape: EscapePlan = null) -> void:
@@ -51,6 +58,7 @@ func generate(coord: Vector2i) -> ChunkPlan:
 	_place_passage(plan, border, random)
 	_place_rooms(plan, border, random)
 	_connect(plan, random)
+	_open_vistas(plan)
 	plan.openings.merge(border)
 	_place_clue(plan, random)
 	return plan
@@ -102,6 +110,60 @@ func _region_pick(purpose: String, coord: Vector2i, size: int) -> Vector2i:
 	return Vector2i.ZERO
 
 
+## 第 line 條格線（ROW 為東西向、COLUMN 為南北向，以整個世界的 cell 編號計）
+## 在第 along 格附近是否是長視線。只看世界座標，所以跨 chunk 的兩側一致。
+func is_vista(axis: int, line: int, along: int) -> bool:
+	var rate: float = _level.get("vista_rate", 0.0)
+	if rate <= 0.0:
+		return false
+	# 每個 chunk 要問幾百次，建亂數很貴，同一段只算一次
+	var key: Vector3i = Vector3i(axis, line, floori(float(along) / VISTA_SEGMENT))
+	if not _vistas.has(key):
+		if _vistas.size() >= VISTA_CACHE_LIMIT:
+			_vistas.clear()
+		_vistas[key] = _rng(["vista", key.x, key.y, key.z]).randf() < rate
+	return _vistas[key]
+
+
+## 把長視線經過的房間交界打開，並清掉線上的房內障礙物。
+func _open_vistas(plan: ChunkPlan) -> void:
+	var origin: Vector2i = plan.coord * SIZE
+	for axis: int in [ROW, COLUMN]:
+		var step: Vector2i = Vector2i.RIGHT if axis == ROW else Vector2i.DOWN
+		var dir: int = E if axis == ROW else S
+		for line: int in SIZE:
+			for i: int in SIZE:
+				var cell: Vector2i = Vector2i(i, line) if axis == ROW else Vector2i(line, i)
+				var world: Vector2i = origin + cell
+				var along: int = world.x if axis == ROW else world.y
+				if not is_vista(axis, world.y if axis == ROW else world.x, along):
+					continue
+				var index: int = plan.room_at(cell.x, cell.y)
+				var lines: PackedInt32Array = plan.rooms[index].clear_rows if axis == ROW else plan.rooms[index].clear_columns
+				if not line in lines:
+					lines.append(line)
+					if axis == ROW:
+						plan.rooms[index].clear_rows = lines
+					else:
+						plan.rooms[index].clear_columns = lines
+				if i + 1 < SIZE:
+					_open_vista_edge(plan, Vector3i(cell.x, cell.y, dir), cell + step)
+
+
+## 兩側都有 socket 才打開；門維持原樣，其餘一律用 open，一層層的門框才看得出深度。
+func _open_vista_edge(plan: ChunkPlan, socket: Vector3i, next: Vector2i) -> void:
+	var index: int = plan.room_at(socket.x, socket.y)
+	var other: int = plan.room_at(next.x, next.y)
+	var twin: Vector3i = Vector3i(next.x, next.y, (socket.z + 2) % 4)
+	if index == other or not plan.rooms[index].sockets.has(socket) or not plan.rooms[other].sockets.has(twin):
+		return
+	if "door" in [plan.rooms[index].sockets[socket], plan.rooms[other].sockets[twin]]:
+		_open(plan, socket)
+		return
+	plan.openings[socket] = "open"
+	plan.openings[twin] = "open"
+
+
 func _rng(parts: Array) -> RandomNumberGenerator:
 	var key: Array = [_world_seed, _level["id"]]
 	key.append_array(parts)
@@ -119,6 +181,17 @@ func _border_openings(coord: Vector2i) -> Dictionary:
 		result[Vector3i(i, 0, N)] = type
 	for i: int in _edge_positions("H", coord + Vector2i(0, 1)):
 		result[Vector3i(i, SIZE - 1, S)] = type
+	# 長視線穿過 chunk 邊界處；along 取邊界東側或南側那一格，兩個 chunk 算出同一個值。
+	var origin: Vector2i = coord * SIZE
+	for i: int in SIZE:
+		if is_vista(ROW, origin.y + i, origin.x):
+			result[Vector3i(0, i, W)] = type
+		if is_vista(ROW, origin.y + i, origin.x + SIZE):
+			result[Vector3i(SIZE - 1, i, E)] = type
+		if is_vista(COLUMN, origin.x + i, origin.y):
+			result[Vector3i(i, 0, N)] = type
+		if is_vista(COLUMN, origin.x + i, origin.y + SIZE):
+			result[Vector3i(i, SIZE - 1, S)] = type
 	return result
 
 

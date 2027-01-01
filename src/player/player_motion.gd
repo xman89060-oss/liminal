@@ -9,8 +9,10 @@ const MIN_WATER_FACTOR: float = 0.45
 const PITCH_LIMIT: float = deg_to_rad(85.0)
 const STRIDE: float = 1.5
 const WADE_DEPTH: float = 0.05
-const BASE_FOV: float = 70.0
+const BASE_FOV: float = 65.0
 const MIN_HORIZONTAL_FOV: float = 60.0
+## 手機橫向很寬，水平視角太大會讓近處的牆暴漲、遠處縮小，比例失真
+const MAX_HORIZONTAL_FOV: float = 100.0
 const MAX_VERTICAL_FOV: float = 90.0
 
 
@@ -33,7 +35,13 @@ static func surface(water_depth: float) -> String:
 	return "water" if water_depth > WADE_DEPTH else "floor"
 
 
-## 直向手機若沿用固定的垂直視角，左右會窄到像在看門縫。
+## 直向手機若沿用固定的垂直視角，左右會窄到像在看門縫；太寬的畫面則限制水平視角。
 static func vertical_fov(aspect: float) -> float:
-	var half_needed: float = atan(tan(deg_to_rad(MIN_HORIZONTAL_FOV) / 2.0) / maxf(aspect, 0.01))
-	return clampf(rad_to_deg(half_needed) * 2.0, BASE_FOV, MAX_VERTICAL_FOV)
+	var narrow: float = _vertical_for(MIN_HORIZONTAL_FOV, aspect)
+	var wide: float = _vertical_for(MAX_HORIZONTAL_FOV, aspect)
+	return minf(maxf(narrow, minf(BASE_FOV, wide)), MAX_VERTICAL_FOV)
+
+
+## 在這個長寬比下，水平視角剛好是 horizontal 度時的垂直視角。
+static func _vertical_for(horizontal: float, aspect: float) -> float:
+	return rad_to_deg(atan(tan(deg_to_rad(horizontal) / 2.0) / maxf(aspect, 0.01))) * 2.0

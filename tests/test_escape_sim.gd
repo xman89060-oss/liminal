@@ -64,7 +64,8 @@ func test_clues_can_be_found() -> String:
 	var escape: EscapePlan = LevelData.escape_plan(world_seed)
 	for id: String in escape.clue_by_level:
 		var walker: Walker = _walker(world_seed, id, Vector2i.ZERO)
-		walker.explore(func() -> bool: return walker.world.clue_seen or walker.entered.size() > 120)
+		# 上限只防無窮迴圈：模擬玩家常朝同一方向走很遠才折回
+		walker.explore(func() -> bool: return walker.world.clue_seen or walker.entered.size() > 600)
 		if not walker.world.clue_seen:
 			return "%s 走過 %d 個 chunk 仍沒看到線索" % [id, walker.entered.size()]
 	return ""

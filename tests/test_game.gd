@@ -46,13 +46,17 @@ func test_spawn_works_in_any_chunk_and_avoids_passage_room() -> String:
 func test_saved_position_is_restored_only_if_standable() -> String:
 	var level: Dictionary = LevelData.level("L0")
 	for coord: Vector2i in [Vector2i.ZERO, Vector2i(-3, 5)]:
-		var space: ChunkSpace = ChunkSpace.new(LevelData.generator(1, "L0").generate(coord), level)
+		var plan: ChunkPlan = LevelData.generator(1, "L0").generate(coord)
+		var space: ChunkSpace = ChunkSpace.new(plan, level)
 		var spawn: Vector3 = space.spawn_position()
+		# 取一面落地牆的中心：chunk 角落不一定有牆
+		var wall: AABB = WallBoxes.walls(plan, level).filter(func(box: WallBoxes.Box) -> bool: return box.aabb.position.y <= 0.0)[0].aabb
+		var in_wall: Vector3 = space.origin + Vector3(wall.get_center().x, 0, wall.get_center().z)
 		var moved: Vector3 = spawn + Vector3(0.2, 0, 0.1)
 		var pose: Dictionary = GameWorld.start_pose(space, {"position": moved, "yaw": 1.25})
 		if pose["position"] != moved or pose["yaw"] != 1.25:
 			return "chunk %s 沒有回到存檔位置：%s" % [coord, pose]
-		for bad: Vector3 in [space.origin + Vector3(-5, 0, 5), space.origin + Vector3(5, -20, 5), space.origin + Vector3(0.05, 0, 0.05)]:
+		for bad: Vector3 in [space.origin + Vector3(-5, 0, 5), space.origin + Vector3(5, -20, 5), in_wall]:
 			if GameWorld.start_pose(space, {"position": bad})["position"] != spawn:
 				return "無法站立的存檔位置應回落點：%s" % bad
 		if GameWorld.start_pose(space, {})["position"] != spawn:
