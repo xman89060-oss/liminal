@@ -9,6 +9,8 @@ const TOUCH_SENSITIVITY: float = 0.005
 
 var peer_id: int = 1
 var water_depth: float = 0.0
+## 目前所在水域的腳步聲名稱，由水域設定；球池是 "balls"
+var wade_surface: String = "water"
 ## 滑鼠與觸控轉視角的共同倍率，由設定畫面決定。
 var look_sensitivity: float = 1.0
 
@@ -99,7 +101,7 @@ func _count_steps(distance: float) -> void:
 	_walked += distance
 	if _walked >= PlayerMotion.STRIDE:
 		_walked = fmod(_walked, PlayerMotion.STRIDE)
-		stepped.emit(PlayerMotion.surface(water_depth))
+		stepped.emit(PlayerMotion.surface(water_depth, wade_surface))
 
 
 func _look(delta: Vector2) -> void:

@@ -3,15 +3,19 @@ extends RefCounted
 ## 整個 chunk 的牆、地板、天花板、開口、燈具外觀與碰撞。
 ## 回傳節點以 chunk 西北角地面為原點，由呼叫端依 plan.coord 擺放。
 ## 子節點：Mesh、Body、Lamps，有階梯、滑梯等固定物時另有 Fixtures；呼叫端不必再擺燈具模型。
+## 房間有 relief（下沉、高台、坡道）時，地板的網格與碰撞跟著起伏。
 
 const RoomFixtures: GDScript = preload("res://src/build3d/room_fixtures.gd")
 const Fixture: GDScript = preload("res://src/build3d/fixtures/fixture.gd")
 const OcclusionMap: GDScript = preload("res://src/build3d/occlusion_map.gd")
+const ReliefMesh: GDScript = preload("res://src/build3d/relief_mesh.gd")
 
 const WORLD_LAYER: int = 1
 ## 踢腳板凸出牆面的距離
 const BASEBOARD_OUT: float = 0.012
 const FLOOR_THICKNESS: float = 1.0
+## 下沉區底下至少還要有這麼厚的碰撞
+const PIT_BASE: float = 0.2
 ## cell 小於這個邊長時燈具隔格放置，避免過密
 const SPARSE_CELL: float = 3.0
 
@@ -27,7 +31,11 @@ static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D
 	for box: WallBoxes.Box in boxes:
 		if box.surface != RoomFixtures.FOOTPRINT:
 			mesher.box(box.surface, box.aabb)
-	mesher.quad("floor", Vector3.ZERO, Vector3(side, 0, 0), Vector3(0, 0, side), Vector3.UP)
+	var ground: ReliefMesh.Ground = ReliefMesh.collect(plan, level)
+	var floors: Array[Rect2] = ground.floor_rects(side)
+	for rect: Rect2 in floors:
+		mesher.quad("floor", Vector3(rect.position.x, 0, rect.position.y), Vector3(rect.size.x, 0, 0), Vector3(0, 0, rect.size.y), Vector3.UP)
+	ReliefMesh.draw(mesher, ground)
 	for room: ChunkPlan.PlacedRoom in plan.rooms:
 		if RoomFixtures.replaces_ceiling(room):
 			continue
@@ -49,11 +57,18 @@ static func build(plan: ChunkPlan, level: Dictionary, look: LevelLook) -> Node3D
 	if fixtures != null:
 		root.add_child(fixtures)
 	var solid: Array[WallBoxes.Box] = boxes.filter(func(box: WallBoxes.Box) -> bool: return box.surface != RoomFixtures.FOOTPRINT)
-	solid.append(WallBoxes.Box.new(AABB(Vector3(0, -FLOOR_THICKNESS, 0), Vector3(side, FLOOR_THICKNESS, side)), "floor"))
+	# 地板碰撞的側面同時是下沉區的坑壁
+	var thickness: float = maxf(FLOOR_THICKNESS, ground.deepest + PIT_BASE)
+	for rect: Rect2 in floors:
+		solid.append(WallBoxes.Box.new(AABB(Vector3(rect.position.x, -thickness, rect.position.y), Vector3(rect.size.x, thickness, rect.size.y)), "floor"))
+	for bounds: AABB in ground.boxes(thickness):
+		solid.append(WallBoxes.Box.new(bounds, "floor"))
 	var shape: Fixture = RoomFixtures.shape(plan, level)
 	for bounds: AABB in shape.boxes:
 		solid.append(WallBoxes.Box.new(bounds, RoomFixtures.FOOTPRINT))
-	root.add_child(_body(solid, shape.hulls))
+	var hulls: Array[PackedVector3Array] = ground.hulls(thickness)
+	hulls.append_array(shape.hulls)
+	root.add_child(_body(solid, hulls))
 	root.add_child(_lamp_instances(lamps(plan, level), look.lamp_mesh()))
 	return root
 
