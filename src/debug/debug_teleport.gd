@@ -7,6 +7,8 @@ extends RefCounted
 const CLEARANCE: float = 0.35
 const LIFT: float = 0.05
 const HEIGHT: float = 1.75
+## 周圍一圈和腳下的高度差在這個範圍內算平地
+const FLAT: float = 0.05
 ## 一格內依序嘗試的站立點：中央被家具佔住時往邊上找，大型家具旁只剩格線附近站得下
 const SPOTS: Array[Vector2] = [
 	Vector2(0.5, 0.5), Vector2(0.5, 0.15), Vector2(0.5, 0.85), Vector2(0.15, 0.5), Vector2(0.85, 0.5),
@@ -49,8 +51,8 @@ static func to_passage(world_seed: int, level_id: String, from: Vector2i) -> Dic
 		var outer: Vector2i = inner + step
 		if not room.rect.has_point(inner) or room.rect.has_point(outer) or not inside.has_point(outer):
 			continue
-		var point: Vector2 = _spot(blocked, level_id, outer)
-		if point != Vector2.INF:
+		var point: Vector3 = _spot(plan, level_id, blocked, outer)
+		if point != Vector3.INF:
 			# yaw 0 面向 -Z；要面向 -step（回頭看門）
 			return _result(plan, level_id, point, atan2(step.x, step.y))
 	return _near(plan, level_id, room.rect.position + room.rect.size / 2)
@@ -84,8 +86,8 @@ static func _near(plan: ChunkPlan, level_id: String, target: Vector2i) -> Dictio
 		return da < db if da != db else a < b)
 	var blocked: Array[Rect2] = _blocked(plan, level_id)
 	for cell: Vector2i in cells:
-		var point: Vector2 = _spot(blocked, level_id, cell)
-		if point != Vector2.INF:
+		var point: Vector3 = _spot(plan, level_id, blocked, cell)
+		if point != Vector3.INF:
 			return _result(plan, level_id, point, 0.0)
 	return {}
 
@@ -105,18 +107,35 @@ static func _blocked(plan: ChunkPlan, level_id: String) -> Array[Rect2]:
 	return out
 
 
-## cell 內可站立的點（cell 單位，chunk 原點）；整格被佔住時回傳 Vector2.INF。
-static func _spot(blocked: Array[Rect2], level_id: String, cell: Vector2i) -> Vector2:
-	var size: float = LevelData.level(level_id)["cell_size"]
+## cell 內可站立的點：x、z 是 cell 單位（chunk 原點），y 是地面高度（公尺）；沒有時回傳 Vector3.INF。
+## 優先層地板，其次下沉區底部與高台頂，坡道上不落腳。
+static func _spot(plan: ChunkPlan, level_id: String, blocked: Array[Rect2], cell: Vector2i) -> Vector3:
+	var level: Dictionary = LevelData.level(level_id)
+	var size: float = level["cell_size"]
+	var fallback: Vector3 = Vector3.INF
 	for offset: Vector2 in SPOTS:
 		var point: Vector2 = Vector2(cell) + offset
-		if not blocked.any(func(rect: Rect2) -> bool: return rect.has_point(point * size)):
-			return point
-	return Vector2.INF
+		if blocked.any(func(rect: Rect2) -> bool: return rect.has_point(point * size)):
+			continue
+		var height: float = _flat_height(plan, level, point * size)
+		if is_zero_approx(height):
+			return Vector3(point.x, height, point.y)
+		if height != INF and fallback == Vector3.INF:
+			fallback = Vector3(point.x, height, point.y)
+	return fallback
 
 
-static func _result(plan: ChunkPlan, level_id: String, point: Vector2, yaw: float) -> Dictionary:
+## 周圍一圈和腳下同高時回傳該高度，否則回傳 INF。
+static func _flat_height(plan: ChunkPlan, level: Dictionary, at: Vector2) -> float:
+	var height: float = RoomRelief.height_at(plan, level, at)
+	for i: int in 8:
+		if absf(RoomRelief.height_at(plan, level, at + Vector2.from_angle(i * PI / 4.0) * CLEARANCE) - height) > FLAT:
+			return INF
+	return height
+
+
+static func _result(plan: ChunkPlan, level_id: String, point: Vector3, yaw: float) -> Dictionary:
 	var cell: float = LevelData.level(level_id)["cell_size"]
 	var origin: Vector2 = Vector2(plan.coord * MapGenerator.SIZE)
-	var flat: Vector2 = (origin + point) * cell
-	return {"level_id": level_id, "chunk": plan.coord, "position": Vector3(flat.x, LIFT, flat.y), "yaw": yaw}
+	var flat: Vector2 = (origin + Vector2(point.x, point.z)) * cell
+	return {"level_id": level_id, "chunk": plan.coord, "position": Vector3(flat.x, point.y + LIFT, flat.y), "yaw": yaw}

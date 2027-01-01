@@ -62,8 +62,13 @@ func test_baseboard_comes_from_theme() -> String:
 	var level: Dictionary = LevelData.level("L0")
 	var plain: Dictionary = level.duplicate(true)
 	plain["theme"].erase("baseboard")
+	# 下沉區與高台的收邊條也用 trim，這裡只看踢腳板
+	var plan: ChunkPlan = _plan("L0")
+	for room: ChunkPlan.PlacedRoom in plan.rooms:
+		room.template = room.template.duplicate()
+		room.template.erase("relief")
 	for case: Array in [[level, true], [plain, false]]:
-		var chunk: Node3D = RoomBuilder.build(_plan("L0"), case[0], LevelLook.create(case[0]))
+		var chunk: Node3D = RoomBuilder.build(plan, case[0], LevelLook.create(case[0]))
 		var has_trim: bool = (chunk.get_node("Mesh") as MeshInstance3D).mesh.surface_find_by_name("trim") >= 0
 		chunk.free()
 		if has_trim != case[1]:

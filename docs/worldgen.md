@@ -1,6 +1,6 @@
 # 世界生成
 
-實作：`src/world/map_generator.gd`（房間與開口）、`room_layout.gd`（房間內部）、`escape_plan.gd`（真正出口與線索）、`map_random.gd`（亂數）。
+實作（`src/world/`）：`map_generator.gd`（流程）、`room_placer.gd`（放房間與修復）、`room_connector.gd`（開口與連通）、`vista_lines.gd`（長視線）、`passage_picker.gd`（通道）、`deck_links.gd`（層與連通件）、`room_layout.gd`（房間內部）、`room_relief.gd`（高低差）、`escape_plan.gd`（真正出口與線索）、`map_random.gd`（亂數）。
 
 ## 為什麼不是「從門口一間接一間」
 逐間拼接的結果取決於玩家走的順序：多人走不同方向會產生不同世界，走回頭路也可能重疊。

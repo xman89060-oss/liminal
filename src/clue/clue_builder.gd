@@ -15,6 +15,8 @@ const WRITING_HEIGHT: float = 1.45
 const PLATE_DIGIT: float = 0.16
 const WRITING_DIGIT: float = 0.3
 const DOODLE_SIZE: float = 0.95
+## 出口世界的小物從中心往外的範圍，整個要放在平地上
+const TOKEN_REACH: float = 0.7
 
 static var _escape: EscapePlan
 static var _materials: Dictionary = {}
@@ -198,12 +200,10 @@ static func add_writing(ink: SurfaceTool, clue: String, escape: EscapePlan, face
 ## 出口世界的幾片地磚與一塊牆面碎片，用那個世界的材質。
 static func _build_token(plan: ChunkPlan, level: Dictionary, random: RandomNumberGenerator) -> Node3D:
 	var cell_size: float = level["cell_size"]
-	var spot: Vector2 = _floor_spot(plan, cell_size, random)
-	var water: float = _water_depth(plan, floori(spot.x / cell_size), floori(spot.y / cell_size))
+	var spot: Vector2 = _floor_spot(plan, level, random)
 	var mesh: ArrayMesh = token_mesh(_exit_look(), random)
 	var result: MeshInstance3D = _instance("Clue", mesh)
-	# 有水時浮在水面
-	result.position = Vector3(spot.x, water, spot.y)
+	result.position = Vector3(spot.x, _rest_height(plan, level, spot), spot.y)
 	result.rotation.y = random.randf_range(0, TAU)
 	result.set_meta("clue", "world")
 	result.set_meta("text", _escape.level_id)
@@ -235,8 +235,28 @@ static func _exit_look() -> LevelLook:
 	return _looks[_escape.level_id]
 
 
-## 線索房間裡沒有柱子、隔間、家具的地面位置（公尺）。優先 cell 中央。
-static func _floor_spot(plan: ChunkPlan, cell_size: float, random: RandomNumberGenerator) -> Vector2:
+## 物品擺放的高度：地面；有水時浮在水面。
+static func _rest_height(plan: ChunkPlan, level: Dictionary, spot: Vector2) -> float:
+	var cell_size: float = level["cell_size"]
+	var x: int = floori(spot.x / cell_size)
+	var z: int = floori(spot.y / cell_size)
+	for piece: Dictionary in RoomRelief.pieces(plan.rooms[plan.room_at(x, z)], level):
+		if (piece["rect"] as Rect2).has_point(spot) and not str(piece["fill"]).is_empty():
+			return RoomRelief.LIQUID_LEVEL[piece["fill"]]
+	return RoomRelief.height_at(plan, level, spot) + _water_depth(plan, x, z)
+
+
+static func _is_flat(plan: ChunkPlan, level: Dictionary, point: Vector2) -> bool:
+	var height: float = RoomRelief.height_at(plan, level, point)
+	for i: int in 8:
+		if not is_equal_approx(RoomRelief.height_at(plan, level, point + Vector2.from_angle(i * PI / 4.0) * TOKEN_REACH), height):
+			return false
+	return true
+
+
+## 線索房間裡沒有柱子、隔間、家具，且不跨在坡道或落差上的地面位置（公尺）。優先 cell 中央。
+static func _floor_spot(plan: ChunkPlan, level: Dictionary, random: RandomNumberGenerator) -> Vector2:
+	var cell_size: float = level["cell_size"]
 	var room: ChunkPlan.PlacedRoom = plan.rooms[plan.clue_room]
 	var blocked: Array[Rect2] = []
 	for rect: Rect2 in RoomLayout.build(room):
@@ -247,7 +267,7 @@ static func _floor_spot(plan: ChunkPlan, cell_size: float, random: RandomNumberG
 			for x: int in range(room.rect.position.x, room.rect.end.x):
 				for offset: Vector2 in offsets:
 					var point: Vector2 = (Vector2(x, z) + offset) * cell_size
-					if not blocked.any(func(rect: Rect2) -> bool: return rect.has_point(point)):
+					if not blocked.any(func(rect: Rect2) -> bool: return rect.has_point(point)) and _is_flat(plan, level, point):
 						pool.append(point)
 		if not pool.is_empty():
 			return pool[random.randi_range(0, pool.size() - 1)]
