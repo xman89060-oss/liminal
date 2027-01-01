@@ -1,5 +1,8 @@
 {
   "socket_types": ["wide", "open", "door"],
   "layouts": ["empty", "pillars", "stubs", "partitions", "aisles", "blocks"],
-  "tags": ["filler", "passage", "landmark", "corridor", "open", "maze", "small"]
+  "tags": ["filler", "passage", "landmark", "corridor", "open", "maze", "small", "link"],
+  "link_kinds": ["hole", "ramp", "stairs", "shaft"],
+  "relief_types": ["pit", "platform"],
+  "fills": ["water", "balls"]
 }
