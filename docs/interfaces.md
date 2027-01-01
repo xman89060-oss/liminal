@@ -35,3 +35,19 @@
 牆體障礙物（`pillars`、`stubs`、`partitions`）由 `RoomBuilder` 建立，`blocks`、`aisles` 由 `PropBuilder` 建立，兩者都要有碰撞。
 
 `src/game/`（只有整合任務可改）：`game.tscn` 把以上模組組合起來，在主選單、`GameWorld`、結局畫面之間切換。`GameWorld` 負責切換世界：`travel(level_id, chunk, pose)`；signal `quit_requested`、`escaped(world_seed: int)`。
+
+## 立體地圖（M6，對應任務合併後生效）
+資料格式與規則見 `docs/vertical.md`。沒有 `decks`、`relief` 的資料行為不變；以下改動不得讓現有呼叫端失效。
+
+| 模組 | 新增或變更 | 任務 |
+|---|---|---|
+| 資料 | 世界 `decks`、`theme.sky`；房間 `relief`、`link`、`sockets_top`；tag `link` | M6-A（驗證） |
+| `RoomRelief`（`src/world/room_relief.gd`） | `static pieces(room: ChunkPlan.PlacedRoom, level: Dictionary) -> Array[Dictionary]`（chunk 本地公尺；`{"rect": Rect2, "from": float, "to": float, "dir": int, "fill": String}`，平面時 `from == to`，坡面時 `dir` 為上坡方向，0～3 = N/E/S/W；只列高度不是 0 的部分）；`static height_at(plan: ChunkPlan, level: Dictionary, point: Vector2) -> float` | M6-A |
+| `MapGenerator` | `generate(coord: Vector2i, deck: int = 0)`；`slab_links(coord: Vector2i, slab: int) -> Array[Dictionary]`（`{"template": Dictionary, "turn": int, "rect": Rect2i}`）；`link_chunk_for(coord: Vector2i) -> Vector2i` | M6-C |
+| `ChunkPlan` | `deck: int = 0`；`PlacedRoom.link_side: int`（0 無、1 下端、2 上端、3 深井） | M6-C |
+| `LevelData` | `static deck_at(y: float, level: Dictionary) -> int`；`static deck_y(deck: int, level: Dictionary) -> float` | M6-C |
+| `ChunkStreamer` | chunk 以 `(x, deck, z)` 管理，節點 `y = deck_y`；`is_ready_at` 依 `y` 判斷層；只在觀察者所在層顯示 chunk 內名為 `DepthShell` 的節點；`signal chunk_ready(coord: Vector2i)` 簽名不變 | M6-E |
+| `Player` | `wade_surface: String = "water"`（水域設定；球池為 `"balls"`）；`water_depth` = 液面 − 腳底 | M6-B |
+| `AmbientAudio` | `footstep` 接受 `"balls"` | M6-F |
+| 表面 shader | uniform `deck_pitch`、`deck_lowest`、`base_y` | M6-D |
+
