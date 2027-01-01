@@ -5,6 +5,7 @@ extends RefCounted
 ## 開始遊戲或換種子時要先呼叫 ClueBuilder.setup(world_seed)，否則只產生門牌。
 
 const Strokes: GDScript = preload("res://src/clue/clue_strokes.gd")
+const Floor: GDScript = preload("res://src/clue/clue_floor.gd")
 
 ## 牆厚的一半（cell 邊長的倍數），與 RoomBuilder 一致。
 const WALL_HALF: float = RoomLayout.WALL / 2
@@ -80,7 +81,7 @@ static func plate_text(value: int) -> String:
 
 
 static func _water_depth(plan: ChunkPlan, x: int, z: int) -> float:
-	return float(plan.rooms[plan.room_at(x, z)].template.get("water", 0.0))
+	return Floor.water_depth(plan, x, z)
 
 
 ## 每個象限（8×8 cell）一塊門牌，內容都是本 chunk 的座標：左東西、右南北。
@@ -198,12 +199,10 @@ static func add_writing(ink: SurfaceTool, clue: String, escape: EscapePlan, face
 ## 出口世界的幾片地磚與一塊牆面碎片，用那個世界的材質。
 static func _build_token(plan: ChunkPlan, level: Dictionary, random: RandomNumberGenerator) -> Node3D:
 	var cell_size: float = level["cell_size"]
-	var spot: Vector2 = _floor_spot(plan, cell_size, random)
-	var water: float = _water_depth(plan, floori(spot.x / cell_size), floori(spot.y / cell_size))
+	var spot: Vector2 = Floor.spot(plan, level, random)
 	var mesh: ArrayMesh = token_mesh(_exit_look(), random)
 	var result: MeshInstance3D = _instance("Clue", mesh)
-	# 有水時浮在水面
-	result.position = Vector3(spot.x, water, spot.y)
+	result.position = Vector3(spot.x, Floor.rest_height(plan, level, spot), spot.y)
 	result.rotation.y = random.randf_range(0, TAU)
 	result.set_meta("clue", "world")
 	result.set_meta("text", _escape.level_id)
@@ -233,25 +232,6 @@ static func _exit_look() -> LevelLook:
 	if not _looks.has(_escape.level_id):
 		_looks[_escape.level_id] = LevelLook.create(LevelData.level(_escape.level_id))
 	return _looks[_escape.level_id]
-
-
-## 線索房間裡沒有柱子、隔間、家具的地面位置（公尺）。優先 cell 中央。
-static func _floor_spot(plan: ChunkPlan, cell_size: float, random: RandomNumberGenerator) -> Vector2:
-	var room: ChunkPlan.PlacedRoom = plan.rooms[plan.clue_room]
-	var blocked: Array[Rect2] = []
-	for rect: Rect2 in RoomLayout.build(room):
-		blocked.append(Rect2(rect.position * cell_size, rect.size * cell_size).grow(0.6))
-	for offsets: Array in [[Vector2(0.5, 0.5)], [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]]:
-		var pool: Array[Vector2] = []
-		for z: int in range(room.rect.position.y, room.rect.end.y):
-			for x: int in range(room.rect.position.x, room.rect.end.x):
-				for offset: Vector2 in offsets:
-					var point: Vector2 = (Vector2(x, z) + offset) * cell_size
-					if not blocked.any(func(rect: Rect2) -> bool: return rect.has_point(point)):
-						pool.append(point)
-		if not pool.is_empty():
-			return pool[random.randi_range(0, pool.size() - 1)]
-	return Rect2(room.rect).get_center() * cell_size
 
 
 ## 亮牆用深色筆跡，暗牆用淺色。
