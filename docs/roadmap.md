@@ -33,8 +33,8 @@ M4-A、M4-B 與整合 M4-X 已合併（主選單到結局的完整流程、真�
 | 任務 | 內容 | 範圍 | 依賴 | ★ |
 |---|---|---|---|---|
 | M6-A | 高低差與連通件的資料驗證、`RoomRelief` 純函式（`vertical.md`） | `src/world/room_relief.gd`、`tools/data_validator.gd`、`data/registry.json` | 前置 | ★ |
-| M6-B | 高低差建構：下沉、高台、坡道、下沉水池（`vertical.md` 高低差） | `src/build3d/`、`src/water/`、`src/player/` | A | ★ |
-| M6-X1 | 整合高低差：落點與讀檔；L0 坡道與下沉區、L3 真水池（`vertical.md`） | `src/game/`、`data/levels/`（L0、L3）、`data/rooms/`（L0、L3）、`docs/` | B | ★ |
+| M6-B | 高低差建構：下沉、高台、坡道、下沉水池（`vertical.md` 高低差） | `src/build3d/`、`src/water/`、`src/player/`、`src/visual/looks/l3.gd` | A | ★ |
+| M6-X1 | 整合高低差：落點與讀檔；L0 坡道與下沉區、L3 真水池（`vertical.md`） | `src/game/`、`src/clue/`、`src/debug/`（改用 `height_at`）、`data/levels/`（L0、L3）、`data/rooms/`（L0、L3）、`docs/` | B | ★ |
 | M6-C | 生成層、地洞、坡道、樓梯、深井（`vertical.md` 層與連通件） | `src/world/`（不含 `room_relief.gd`） | A | ★ |
 | M6-D | 層的建構與外觀：樓板開口、連通件、假深度、相對層高的 shader（`vertical.md` 建構與串流） | `src/build3d/`、`src/visual/` | B、C | ★ |
 | M6-E | 串流多層（`vertical.md` 建構與串流） | `src/stream/` | C | ★ |
@@ -45,7 +45,7 @@ M4-A、M4-B 與整合 M4-X 已合併（主選單到結局的完整流程、真�
 | M6-W8 | 無限飯店（`new-worlds.md` L8） | `data/`（L8）、`src/visual/looks/l8.gd`、`data/levels/L4.json`（只加通道） | X2、F | |
 | M6-W9 | 球池樂園（`new-worlds.md` L9） | `data/`（L9）、`src/visual/looks/l9.gd`、`src/water/`、`data/levels/L3.json`（只加通道） | X1、D、F | ★ |
 | M6-W10 | 夜間郊區（開放式）（`new-worlds.md` L10） | `data/`（L10）、`src/visual/`（`level_look.gd`、`looks/l10.gd`）、`src/build3d/`、`src/clue/`、`data/levels/L5.json`（只加通道） | X2、F | ★ |
-| M6-X3 | 整合新世界：交叉通道、逃脫模擬、效能、網頁實測（`new-worlds.md`） | `src/game/`、`src/debug/`、`data/levels/`（通道與調整）、`docs/` | G、H、W8、W9、W10 | ★ |
+| M6-X3 | 整合新世界：交叉通道、逃脫模擬、效能、網頁實測（`new-worlds.md`） | `src/game/`、`src/debug/`、`tools/`（`sim_world.gd` 認得連通件的不可走格與 `relief` 水深）、`data/levels/`（通道與調整）、`docs/` | G、H、W8、W9、W10 | ★ |
 
 W8～W10 可以另外修改因新世界而失效的既有測試，但只能為新世界加例外，不可放寬原有世界的檢查。
 

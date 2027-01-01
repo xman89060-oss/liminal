@@ -49,5 +49,6 @@
 | `ChunkStreamer` | chunk 以 `(x, deck, z)` 管理，節點 `y = deck_y`；`is_ready_at` 依 `y` 判斷層；只在觀察者所在層顯示 chunk 內名為 `DepthShell` 的節點；`signal chunk_ready(coord: Vector2i)` 簽名不變 | M6-E |
 | `Player` | `wade_surface: String = "water"`（水域設定；球池為 `"balls"`）；`water_depth` = 液面 − 腳底 | M6-B |
 | `AmbientAudio` | `footstep` 接受 `"balls"` | M6-F |
-| 表面 shader | uniform `deck_pitch`、`deck_lowest`、`base_y` | M6-D |
+| 表面 shader | uniform `deck_pitch`、`deck_lowest`、`deck_highest`、`base_y` | M6-D |
+| `WaterBuilder` | 水面網格的 `UV2.x` = 該處實際水深（公尺），水的 shader 不可再用世界高度當水深 | M6-B |
 

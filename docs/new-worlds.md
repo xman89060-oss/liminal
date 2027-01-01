@@ -13,7 +13,7 @@
 
 ## L8 無限飯店
 - 與 L4 的差別：L4 是單層、封閉的長廊；L8 是挑空中庭與上下移動。
-- 參數：`cell_size` 3、`height` 3.0、`fog_density` 約 0.06；`decks`：`min`／`max` 皆 `null`、`pitch` 4.6、`link_region` 2、`link_rate` 0.35、`links` 樓梯 5：地洞 1、`shaft_rate` 0.3。
+- 參數：`cell_size` 3、`height` 3.0、`fog_density` 0.068（相機距離必須小於 chunk 邊長 48 m，所以要 > 0.065）；`decks`：`min`／`max` 皆 `null`、`pitch` 4.6、`link_region` 2、`link_rate` 0.35、`links` 樓梯 5：地洞 1、`shaft_rate` 0.3。
 - 房間：`L8_atrium`[6,6]（深井中庭）、`L8_stairwell`[3,3]（樓梯）、`L8_collapsed_floor`[3,3]（地洞，少見）、`L8_gallery`[7,1] 與 `L8_gallery_long`[8,1]（兩側房門）、`L8_guest_room`[3,2]、`L8_lift_lobby`[3,3]、`L8_linen`[2,2]、`L8_lounge`[5,4]（地標）、filler、passage。
 - 外觀：暗紅地毯、深色木飾板、暖黃壁燈、黃銅欄杆；往上往下的樓層漸暗到全黑。
 - 聲音：低沉空調、偶爾很遠的電梯到站鈴。
