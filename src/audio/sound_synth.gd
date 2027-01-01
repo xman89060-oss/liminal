@@ -83,6 +83,31 @@ static func splash(variant: int, reverb: float = 0.0) -> AudioStreamWAV:
 	return _wav(add_reverb(samples, STEP_RATE, reverb), STEP_RATE, 0.7, false)
 
 
+## 踩進球池：塑膠球互相摩擦的沙沙聲，加上一串空心的碰撞聲。
+static func balls(variant: int, reverb: float = 0.0) -> AudioStreamWAV:
+	var rng: RandomNumberGenerator = _rng(["balls", variant])
+	var samples: PackedFloat32Array = _buffer(STEP_RATE, 0.5)
+	var fast: float = 0.0
+	var slow: float = 0.0
+	for i: int in samples.size():
+		var t: float = float(i) / STEP_RATE
+		var noise: float = rng.randf_range(-1.0, 1.0)
+		fast += (noise - fast) * 0.45
+		slow += (noise - slow) * 0.12
+		samples[i] = (fast - slow) * exp(-t * 9.0) * minf(t / 0.03, 1.0) * 0.5
+	for knock: int in 18:
+		# 大部分的球在剛踩下去時碰撞，之後零星滾動。
+		var at: float = pow(rng.randf(), 1.6) * 0.38
+		var start: int = int(at * STEP_RATE)
+		var step: float = TAU * rng.randf_range(650.0, 1900.0) / STEP_RATE
+		var loud: float = rng.randf_range(0.15, 0.6) * (1.0 - at * 1.8)
+		var decay: float = rng.randf_range(160.0, 280.0)
+		for i: int in mini(int(0.03 * STEP_RATE), samples.size() - start):
+			var t: float = float(i) / STEP_RATE
+			samples[start + i] += sin(step * i) * exp(-t * decay) * minf(t / 0.001, 1.0) * loud
+	return _wav(add_reverb(samples, STEP_RATE, reverb), STEP_RATE, 0.7, false)
+
+
 ## 把殘響直接算進取樣裡：網頁的 Sample 播放模式不支援音訊匯流排效果。
 ## 回傳的長度比輸入長，多出來的是餘音。amount 為 0 時原樣回傳。
 static func add_reverb(dry: PackedFloat32Array, rate: int, amount: float) -> PackedFloat32Array:
