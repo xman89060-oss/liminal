@@ -85,6 +85,14 @@ const SURFACE_FEEL: Dictionary = {
 }
 
 
+## 掃描材質：清水模的氣孔與水漬、磨損地坪
+const SCANS: Dictionary = {
+	"wall": {"name": "concrete_wall", "meters": 2.4, "overlay": 1.0, "rough": 0.5},
+	"floor": {"name": "concrete_floor", "meters": 2.0, "overlay": 1.0, "rough": 1.0},
+	"ceiling": {"name": "concrete_wall", "meters": 2.4, "overlay": 0.9, "rough": 0.3},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
@@ -222,10 +230,7 @@ static func _concrete(kind: String) -> ImageTexture:
 	if _textures.has(kind):
 		return _textures[kind]
 	var seed_value: int = ("L1/" + kind).hash() & 0x7fffffff
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = seed_value
 	var broad: PackedByteArray = _noise(seed_value, 0.016)
-	var fine: PackedByteArray = _noise(seed_value + 1, 0.13)
 	var cracks: PackedByteArray = _noise(seed_value + 2, 0.011)
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(TEXTURE_SIZE * TEXTURE_SIZE * 3)
@@ -233,23 +238,16 @@ static func _concrete(kind: String) -> ImageTexture:
 	for y: int in TEXTURE_SIZE:
 		for x: int in TEXTURE_SIZE:
 			var low: float = broad[at] / 255.0 - 0.5
-			var high: float = fine[at] / 255.0 - 0.5
-			var factor: float = 1.0 + random.randf_range(-0.035, 0.035)
+			var factor: float = 1.0
 			if kind == "form":
-				factor += low * 0.3 + high * 0.1 + _formwork(x, y) - 1.0
+				factor += low * 0.14 + _formwork(x, y) - 1.0
 			else:
-				factor += low * 0.34 + high * 0.2
+				factor += low * 0.16
 				# 裂縫只出現在斑駁較深的地方
 				if absi(cracks[at] - 128) <= 1 and low < 0.02:
 					factor -= 0.28
 				if x == 0 or y == 0:
 					factor = 0.55
-			# 氣泡孔與骨材斑點
-			var speck: float = random.randf()
-			if speck < 0.006:
-				factor -= 0.28
-			elif speck > 0.996:
-				factor += 0.2
 			var warm: float = maxf(0.0, -low) * 0.3
 			var stored: float = factor / LookTextures.RANGE * 255.0
 			data[at * 3] = clampi(roundi(stored), 0, 255)
@@ -291,6 +289,10 @@ static func _noise(seed_value: int, frequency: float) -> PackedByteArray:
 	var image: Image = noise.get_seamless_image(TEXTURE_SIZE, TEXTURE_SIZE)
 	image.convert(Image.FORMAT_L8)
 	return image.get_data()
+
+
+func _scan(surface: String) -> Dictionary:
+	return SCANS.get(surface, {})
 
 
 func _relief(surface: String) -> Dictionary:

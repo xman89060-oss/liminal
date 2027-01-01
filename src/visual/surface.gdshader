@@ -36,6 +36,8 @@ uniform vec3 shadow_tint : source_color = vec3(1.0);
 group_uniforms weathering;
 uniform sampler2D grime_map : hint_default_black, repeat_enable, filter_linear_mipmap;
 uniform float grime_strength = 0.0;
+// 污漬大小的倍率
+uniform float grime_scale = 1.0;
 // 潮濕處的反光
 uniform float sheen = 0.0;
 
@@ -136,6 +138,9 @@ void fragment() {
 			+ texture(albedo_texture, vec2(world_position.x, -world_position.y) / tile_meters).rgb * weight.z;
 	}
 	vec3 color = texel * tint * SHADE_GAIN;
+	if (overlay > 0.0) {
+		color *= mix(vec3(1.0), texture(overlay_map, plane / map_meters).rgb * SHADE_GAIN, overlay);
+	}
 
 	// 凹凸
 	vec2 slope = vec2(0.0);
@@ -147,6 +152,15 @@ void fragment() {
 			dot(texture(albedo_texture, uv + vec2(0.0, RELIEF_STEP)).rgb, vec3(0.333)) - here) * relief_strength;
 	}
 	slope += (texture(detail_map, plane / DETAIL_METERS).rg * 2.0 - 1.0) * detail_strength;
+	float shine_scale = 1.0;
+	if (map_normal > 0.0 || map_rough > 0.0) {
+		vec3 scanned = texture(surface_map, plane / map_meters).rgb;
+		// 圓面的投影方向會變，掃描法線只用在平面上
+		if (!rounded) {
+			slope += scan_slope(scanned.rg) * map_normal;
+		}
+		shine_scale = scan_shine(scanned.b);
+	}
 	vec3 bumped = bump_normal(normal, slope);
 
 	// 接觸陰影與天花板高度
@@ -179,13 +193,13 @@ void fragment() {
 		if (rounded) {
 			color *= 1.0 - grime_strength * 0.35 * smoothstep(0.35, 0.75, blend_grime(world_position, weight, 1.3) + ragged * 0.25);
 		} else if (!is_wall && normal.y > 0.0) {
-			float blotch = texture(grime_map, world_position.xz / 11.0).r + ragged * 0.06;
+			float blotch = texture(grime_map, world_position.xz / (11.0 * grime_scale)).r + ragged * 0.06;
 			wet = smoothstep(0.58, 0.76, blotch);
-			color *= 1.0 - grime_strength * (0.28 * wet + 0.14 * smoothstep(0.35, 0.65, texture(grime_map, world_position.zx / 3.7).r));
+			color *= 1.0 - grime_strength * (0.28 * wet + 0.14 * smoothstep(0.35, 0.65, texture(grime_map, world_position.zx / (3.7 * grime_scale)).r));
 		} else if (!is_wall) {
 			vec2 tile = floor(world_position.xz / (tile_meters * 0.5));
 			color *= 0.93 + 0.12 * hash12(tile);
-			float blotch = texture(grime_map, world_position.xz / 7.3).r + ragged * 0.07;
+			float blotch = texture(grime_map, world_position.xz / (7.3 * grime_scale)).r + ragged * 0.07;
 			float stain = smoothstep(0.71, 0.79, blotch) * (0.75 + ragged);
 			float rim = stain * (1.0 - smoothstep(0.77, 0.83, blotch));
 			color *= mix(vec3(1.0), vec3(0.8, 0.7, 0.5), grime_strength * (0.35 * stain + 0.45 * rim));
@@ -210,7 +224,7 @@ void fragment() {
 		color *= relief_shade(normal, bumped, toward);
 		color += lamp_color * (sheen * wet * lit.y);
 		float polished = mix(1.0, 0.25 + 1.5 * smoothstep(0.35, 0.7, texture(grime_map, (plane + 3.1) / 2.3).r), specular_variation);
-		color += lamp_color * (specular_amount * polished * lit.z);
+		color += lamp_color * (specular_amount * polished * shine_scale * lit.z);
 		shade = mix(1.0, shade, 0.6);
 	}
 	color *= shade * occlusion;

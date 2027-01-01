@@ -21,6 +21,14 @@ const LAMP_RIM_RADIUS: float = 0.25
 static var _surface_shader: Shader
 
 
+## 掃描材質：緞面布紋、地毯毛圈、石膏顆粒
+const SCANS: Dictionary = {
+	"wall": {"name": "fabric", "meters": 0.45, "overlay": 0.8, "normal": 0.6, "rough": 0.2},
+	"floor": {"name": "carpet", "meters": 0.75, "overlay": 0.9, "rough": 0.0},
+	"ceiling": {"name": "stucco", "meters": 1.5, "overlay": 0.6, "normal": 0.6, "rough": 0.2},
+}
+
+
 ## 蓋掉 RELIEF 的部分值
 const SURFACE_FEEL: Dictionary = {
 	"wall": {"relief_strength": 0.7, "detail_strength": 0.12, "specular_amount": 0.12, "specular_power": 12.0},
@@ -74,6 +82,7 @@ func _surface_material(surface: String, color: Color, foot_shade: float) -> Shad
 		"film": 0.8,
 		"l4_wood": _wood(),
 		"l4_plaster": _color("ceiling", Color(0.8, 0.8, 0.8)),
+		"l4_wood_map": LookTextures.scan("wood"),
 	}
 	match surface:
 		"wall":
@@ -94,6 +103,9 @@ func _surface_material(surface: String, color: Color, foot_shade: float) -> Shad
 			params["tile_meters"] = L4Textures.TILES["plaster"]
 			# 共用的天花板污漬會逐塊改變亮度，會切開花飾；漏水痕另外畫
 			params["grime_strength"] = 0.0
+		"trim":
+			params["albedo_texture"] = LookTextures.scan("wood")
+			params["tile_meters"] = 1.2
 		_:
 			params["albedo_texture"] = LookTextures.create("grain", "L4/%s" % surface)
 			params["tile_meters"] = LookTextures.TILE_METERS["grain"]
@@ -167,6 +179,10 @@ static func surface_shader() -> Shader:
 		_surface_shader = Shader.new()
 		_surface_shader.code = code
 	return _surface_shader
+
+
+func _scan(surface: String) -> Dictionary:
+	return SCANS.get(surface, {})
 
 
 func _relief(surface: String) -> Dictionary:

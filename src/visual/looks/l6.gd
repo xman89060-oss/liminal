@@ -41,6 +41,8 @@ uniform vec3 wood_color : source_color = vec3(0.64, 0.45, 0.26);
 uniform float gym_floor = 0.0;
 // 打蠟地板整面都有燈的反光
 uniform float polish = 0.0;
+// 木地板的掃描材質
+uniform sampler2D gym_wood_map : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 group_uniforms;
 
 """
@@ -68,12 +70,7 @@ const DETAIL: String = """
 	if (gym_floor > 0.5 && !is_wall && world_normal.y > 0.0 && height > 5.0) {
 		vec2 p = world_position.xz;
 		float px = fwidth(p.x) + fwidth(p.y);
-		float row = floor(p.y / 0.12);
-		float along = p.x + hash12(vec2(row, 3.0)) * 1.4;
-		float tone = 0.86 + 0.26 * hash12(vec2(floor(along / 1.4), row));
-		float grain = 0.93 + 0.14 * texture(grime_map, vec2(along * 0.25, p.y * 2.7)).r;
-		float seam = abs(fract(p.y / 0.12 + 0.5) - 0.5) * 0.12;
-		color = wood_color * tone * grain * mix(0.72, 1.0, smoothstep(0.0, 0.003 + px, seam));
+		color = wood_color * texture(gym_wood_map, p / 1.8).rgb * SHADE_GAIN;
 		// 球場線每 16 m 一組，中圈外面多畫了一圈
 		vec2 q = mod(p, vec2(16.0)) - 8.0;
 		float border = abs(max(abs(q.x) - 6.5, abs(q.y) - 4.5));
@@ -93,6 +90,14 @@ static var _school_shader: Shader
 const SURFACE_FEEL: Dictionary = {
 	"wall": {"detail_strength": 0.2, "specular_amount": 0.14, "specular_power": 24.0},
 	"floor": {"relief_strength": 0.3, "detail_strength": 0.03, "specular_amount": 0.28, "specular_power": 60.0},
+}
+
+
+## 掃描材質：漆過的灰泥牆、打蠟地面、白漆天花板
+const SCANS: Dictionary = {
+	"wall": {"name": "plaster", "meters": 2.0, "overlay": 1.0, "rough": 0.5},
+	"floor": {"name": "lino", "meters": 1.2, "overlay": 0.6, "normal": 0.6, "rough": 1.0},
+	"ceiling": {"name": "stucco", "meters": 0.9, "overlay": 0.7, "rough": 0.2},
 }
 
 
@@ -147,6 +152,7 @@ func _surface_material(surface: String, color: Color, foot_shade: float) -> Shad
 		"dado_height": DADO_HEIGHT if wall else 0.0,
 		"upper_color": color.lerp(Color(0.94, 0.92, 0.85), 0.78),
 		"wood_color": WOOD,
+		"gym_wood_map": LookTextures.scan("wood_floor"),
 		"gym_floor": 1.0 if floor_surface else 0.0,
 		"polish": 0.7 if floor_surface else 0.0,
 	}
@@ -238,9 +244,9 @@ static func build_texture(pattern: String) -> ImageTexture:
 			var factor: float = 1.0
 			match pattern:
 				"terrazzo":
-					factor = 1.0 + low * 0.12 + random.randf_range(-0.08, 0.08)
+					factor = 1.0 + low * 0.12 + random.randf_range(-0.04, 0.04)
 				"school_plaster":
-					factor = 1.0 + low * 0.08 + high * 0.07 + random.randf_range(-0.025, 0.025)
+					factor = 1.0 + low * 0.06
 				"school_ceiling":
 					factor = _board(x, y) + low * 0.05 + high * 0.03 + random.randf_range(-0.02, 0.02)
 			pixels[at] = Vector3.ONE * factor
@@ -300,6 +306,10 @@ static func _board(x: int, y: int) -> float:
 	var dx: int = mini(absi(lx - 11), absi(lx - half + 11))
 	var dy: int = mini(absi(ly - 11), absi(ly - half + 11))
 	return 0.82 if dx * dx + dy * dy <= 3 else 1.0
+
+
+func _scan(surface: String) -> Dictionary:
+	return SCANS.get(surface, {})
 
 
 func _relief(surface: String) -> Dictionary:

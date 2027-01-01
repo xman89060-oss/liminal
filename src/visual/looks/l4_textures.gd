@@ -22,8 +22,6 @@ static func texture(kind: String, color: Color, accent: Color = Color.WHITE) -> 
 
 ## 不經快取。同樣的輸入永遠得到同樣的像素。
 static func build_texture(kind: String, color: Color, accent: Color) -> ImageTexture:
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = ("L4/" + kind).hash()
 	var seed_value: int = ("L4/" + kind).hash() & 0x7fffffff
 	var broad: PackedByteArray = LookTextures._noise(TEXTURE_SIZE, seed_value, 0.02)
 	var fine: PackedByteArray = LookTextures._noise(TEXTURE_SIZE, seed_value + 1, 0.17)
@@ -46,13 +44,13 @@ static func build_texture(kind: String, color: Color, accent: Color) -> ImageTex
 				"damask":
 					# 上下錯半格排列
 					var row: int = (y + (MOTIF / 2 if (x / MOTIF) % 2 == 1 else 0)) % MOTIF
-					factor = 0.92 + 0.22 * motif[row * MOTIF + x % MOTIF] + low * 0.14 + high * 0.1 + random.randf_range(-0.035, 0.035)
+					factor = 0.92 + 0.22 * motif[row * MOTIF + x % MOTIF] + low * 0.1
 					warm = maxf(0.0, -low) * 0.4
 				"carpet":
 					shade = palette[weave[(y % MOTIF) * MOTIF + x % MOTIF]]
-					factor = 1.0 + low * 0.22 + high * 0.3 + random.randf_range(-0.17, 0.17)
+					factor = 1.0 + low * 0.16 + high * 0.08
 				"plaster":
-					factor = _plaster(x, y) + low * 0.08 + random.randf_range(-0.022, 0.022)
+					factor = _plaster(x, y) + low * 0.06
 					warm = maxf(0.0, -low) * 0.3
 			var stored: float = factor / LookTextures.RANGE * 255.0
 			data[at * 3] = clampi(roundi(stored * shade.r), 0, 255)

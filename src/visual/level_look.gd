@@ -58,6 +58,8 @@ func material(surface: String) -> Material:
 			shaded.set_shader_parameter("detail_map", LookTextures.detail())
 			for key: String in relief:
 				shaded.set_shader_parameter(key, relief[key])
+		if shaded != null:
+			_apply_scan(shaded, _scan(surface))
 		_materials[surface] = built
 	return _materials[surface]
 
@@ -97,6 +99,30 @@ func lamp_mesh() -> Mesh:
 ## 表面使用的貼圖圖樣（見 look_textures.gd）。預設只用 theme 顏色加細顆粒。
 func _pattern(_surface: String) -> String:
 	return "grain"
+
+
+## 表面要疊的掃描材質：name（assets/textures/ 的檔名）、meters（一次重複的公尺數）、
+## overlay（明暗色差）、normal（凹凸）、rough（反光不均）。空字典代表不用。
+func _scan(_surface: String) -> Dictionary:
+	return {}
+
+
+func _apply_scan(material: ShaderMaterial, scan: Dictionary) -> void:
+	if scan.is_empty():
+		return
+	var params: Dictionary = {
+		"overlay_map": LookTextures.scan(scan["name"]),
+		"surface_map": LookTextures.scan_surface(scan["name"]),
+		"map_meters": scan["meters"],
+		"overlay": scan.get("overlay", 0.0),
+		"map_normal": scan.get("normal", 1.0),
+		"map_rough": scan.get("rough", 0.5),
+	}
+	# 掃描法線取代程序產生的細顆粒
+	if params["map_normal"] > 0.0:
+		params["detail_strength"] = 0.0
+	for key: String in params:
+		material.set_shader_parameter(key, params[key])
 
 
 ## 覆寫時以 RELIEF 為底，只改需要的值。

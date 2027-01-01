@@ -28,6 +28,15 @@ const SURFACE_FEEL: Dictionary = {
 }
 
 
+## 掃描材質：漆牆、塑膠地磚、礦纖板、布簾
+const SCANS: Dictionary = {
+	"wall": {"name": "plaster", "meters": 2.0, "overlay": 0.9, "rough": 0.6},
+	"floor": {"name": "lino", "meters": 1.2, "overlay": 1.0, "normal": 0.6, "rough": 1.0},
+	"ceiling": {"name": "stucco", "meters": 0.9, "overlay": 0.7, "rough": 0.2},
+	"prop": {"name": "fabric", "meters": 0.5, "overlay": 0.6, "rough": 0.0},
+}
+
+
 func environment(zone: Dictionary) -> Environment:
 	var result: Environment = super(zone)
 	var light: float = zone.get("light", 1.0)
@@ -166,6 +175,10 @@ func _build_lamp() -> ArrayMesh:
 		fixture.set_shader_parameter(key, params[key])
 	mesh.surface_set_material(0, fixture)
 	return mesh
+
+
+func _scan(surface: String) -> Dictionary:
+	return SCANS.get(surface, {})
 
 
 func _relief(surface: String) -> Dictionary:

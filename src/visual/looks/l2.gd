@@ -8,16 +8,24 @@ enum Kind { WALL, FLOOR, CEILING, PIPE, PAINT }
 
 ## Kind -> relief.gdshaderinc 的參數。管線與漆面沒有方向固定的貼圖坡度。
 const FEEL: Dictionary = {
-	Kind.WALL: {"relief_strength": 1.6, "detail_strength": 0.24},
-	Kind.FLOOR: {"relief_strength": 2.0, "detail_strength": 0.35},
-	Kind.CEILING: {"relief_strength": 1.5, "detail_strength": 0.2},
+	Kind.WALL: {"relief_strength": 1.2, "detail_strength": 0.0},
+	Kind.FLOOR: {"detail_strength": 0.0},
+	Kind.CEILING: {"detail_strength": 0.0},
 	Kind.PIPE: {"detail_strength": 0.22, "object_light": 1.0},
 	Kind.PAINT: {"detail_strength": 0.14, "object_light": 1.0},
 }
 ## theme 沒寫 dead_lamp_rate 時的壞燈比例
 const DEAD_LAMPS: float = 0.12
-## 貼圖名稱 -> 一次重複涵蓋的公尺數
-const TILES: Dictionary = {"concrete_wall": 2.4, "concrete_floor": 2.5, "concrete_ceiling": 2.4, "metal": 1.2}
+## 結構貼圖名稱 -> 一次重複涵蓋的公尺數
+const TILES: Dictionary = {"concrete_wall": 2.4}
+## 每種表面的掃描材質。overlay 為 0 的表面直接以掃描圖當底色
+const SCANS: Dictionary = {
+	Kind.WALL: {"name": "concrete_wall", "meters": 2.4, "overlay": 1.0, "normal": 1.0, "rough": 0.5},
+	Kind.FLOOR: {"name": "concrete_rough", "meters": 2.0, "overlay": 0.0, "normal": 1.0, "rough": 0.8},
+	Kind.CEILING: {"name": "concrete_plank", "meters": 2.4, "overlay": 0.0, "normal": 1.0, "rough": 0.3},
+	Kind.PIPE: {"name": "rust", "meters": 1.2, "overlay": 0.0, "normal": 0.0, "rough": 0.6},
+	Kind.PAINT: {"name": "plaster", "meters": 1.2, "overlay": 0.0, "normal": 0.0, "rough": 0.5},
+}
 ## 燈面半寬、半深與燈具垂下的深度
 const LENS: Vector2 = Vector2(0.52, 0.18)
 const CAGE_DEPTH: float = 0.09
@@ -55,22 +63,25 @@ func _build_material(surface: String) -> Material:
 		"pillar":
 			return material("wall").duplicate()
 		"floor":
-			return _l2_material(Kind.FLOOR, "concrete_floor", _greyed(floor_color, 0.4).lightened(0.08), 0.08, 40.0)
+			return _l2_material(Kind.FLOOR, "", _greyed(floor_color, 0.4).lightened(0.08), 0.08, 40.0)
 		"ceiling":
-			return _l2_material(Kind.CEILING, "concrete_ceiling", _greyed(ceiling, 0.3), 0.0, 20.0)
+			return _l2_material(Kind.CEILING, "", _greyed(ceiling, 0.3), 0.0, 20.0)
 		"trim":
-			return _l2_material(Kind.PIPE, "metal", wall.lerp(Color(0.3, 0.2, 0.15), 0.65), 0.65, 18.0)
+			return _l2_material(Kind.PIPE, "", wall.lerp(Color(0.3, 0.2, 0.15), 0.65), 0.65, 18.0)
 		"prop":
-			return _l2_material(Kind.PAINT, "metal", floor_color.lerp(Color(0.3, 0.36, 0.3), 0.65), 0.5, 40.0)
+			return _l2_material(Kind.PAINT, "", floor_color.lerp(Color(0.3, 0.36, 0.3), 0.65), 0.5, 40.0)
 	return super(surface)
 
 
 func _l2_material(kind: Kind, pattern: String, color: Color, gloss: float, gloss_power: float) -> ShaderMaterial:
 	var result: ShaderMaterial = ShaderMaterial.new()
 	result.shader = L2_SHADER
+	var scan: Dictionary = SCANS[kind]
+	# pattern 空白代表沒有結構圖案，掃描圖直接當底色
+	var structured: bool = not pattern.is_empty()
 	var params: Dictionary = {
-		"albedo_texture": _texture(pattern),
-		"tile_meters": TILES[pattern],
+		"albedo_texture": _texture(pattern) if structured else LookTextures.scan(scan["name"]),
+		"tile_meters": TILES[pattern] if structured else scan["meters"],
 		"tint": color,
 		"kind": kind,
 		"gloss": gloss,
@@ -90,6 +101,7 @@ func _l2_material(kind: Kind, pattern: String, color: Color, gloss: float, gloss
 	params.merge(FEEL[kind])
 	for key: String in params:
 		result.set_shader_parameter(key, params[key])
+	_apply_scan(result, scan)
 	return result
 
 
@@ -163,44 +175,18 @@ static func _texture(pattern: String) -> ImageTexture:
 	return _textures[pattern]
 
 
-## 不經快取。同名永遠得到同樣的像素；存的是明暗倍率 / LookTextures.RANGE。
+## 清水模牆的模板接縫與拉桿孔。不經快取；同名永遠得到同樣的像素，存的是明暗倍率 / LookTextures.RANGE。
 static func build_texture(pattern: String) -> ImageTexture:
-	var seed_value: int = ("L2/" + pattern).hash() & 0x7fffffff
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = seed_value
-	var size: int = 128 if pattern == "metal" else 256
-	var broad: PackedByteArray = _cloud(size, seed_value, 0.02)
-	var fine: PackedByteArray = _cloud(size, seed_value + 1, 0.11)
+	var size: int = 256
+	var broad: PackedByteArray = _cloud(size, ("L2/" + pattern).hash() & 0x7fffffff, 0.02)
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(size * size * 3)
 	var at: int = 0
 	for y: int in size:
 		for x: int in size:
 			var low: float = broad[at] / 255.0 - 0.5
-			var high: float = fine[at] / 255.0 - 0.5
-			var factor: float = 1.0 + low * 0.3 + high * 0.16 + random.randf_range(-0.06, 0.06)
+			var factor: float = 1.0 + low * 0.14 + _formwork(x, y)
 			var warm: float = maxf(0.0, -low) * 0.4
-			match pattern:
-				"concrete_wall":
-					factor += _formwork(x, y)
-					if random.randf() < 0.012:
-						factor -= 0.25
-				"concrete_floor":
-					if random.randf() < 0.035:
-						factor += random.randf_range(-0.3, 0.3)
-					# 沿雜訊等值線裂開
-					if absf(broad[at] - 150.0) < 2.0 and high > -0.1:
-						factor *= 0.6
-					if x < 2 or y < 2:
-						factor = 0.55
-				"concrete_ceiling":
-					# 模板的木紋印子
-					factor += 0.05 * ((y / 21) % 3 - 1)
-					if y % 21 == 0:
-						factor -= 0.2
-				"metal":
-					factor += high * 0.2
-					warm = clampf(low * 1.6 + high, 0.0, 1.0) * 0.6
 			var stored: float = factor / LookTextures.RANGE * 255.0
 			data[at * 3] = clampi(roundi(stored), 0, 255)
 			data[at * 3 + 1] = clampi(roundi(stored * (1.0 - warm * 0.2)), 0, 255)

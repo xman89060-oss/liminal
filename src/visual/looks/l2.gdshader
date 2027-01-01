@@ -140,6 +140,9 @@ void fragment() {
 			+ texture(albedo_texture, vec2(world_position.x, -world_position.y) / tile_meters).rgb * weight.z;
 	}
 	vec3 color = texel * tint * SHADE_GAIN;
+	if (overlay > 0.0) {
+		color *= mix(vec3(1.0), texture(overlay_map, plane / map_meters).rgb * SHADE_GAIN, overlay);
+	}
 
 	vec2 slope = vec2(0.0);
 	if (relief_strength > 0.0 && !rounded) {
@@ -150,6 +153,14 @@ void fragment() {
 			dot(texture(albedo_texture, uv + vec2(0.0, RELIEF_STEP)).rgb, vec3(0.333)) - here) * relief_strength;
 	}
 	vec2 bumps = texture(detail_map, plane / DETAIL_METERS).rg * 2.0 - 1.0;
+	float shine_scale = 1.0;
+	if (map_normal > 0.0 || map_rough > 0.0) {
+		vec3 scanned = texture(surface_map, plane / map_meters).rgb;
+		if (!rounded) {
+			slope += scan_slope(scanned.rg) * map_normal;
+		}
+		shine_scale = scan_shine(scanned.b);
+	}
 	// 鏽蝕處表面坑坑疤疤
 	float pitted = 0.0;
 
@@ -241,7 +252,7 @@ void fragment() {
 	float amount = lamp_strength * lit.x;
 	color *= mix(shadow_tint, lamp_color, clamp(amount * 1.3, 0.0, 1.0)) * (fill_light + amount);
 	color *= relief_shade(normal, bumped, toward);
-	color += lamp_color * (shine * lit.y);
+	color += lamp_color * (shine * shine_scale * lit.y);
 	color *= shade * occlusion;
 	if (wet > 0.0) {
 		// 天花板滴水造成的漣漪

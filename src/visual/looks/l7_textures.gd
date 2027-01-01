@@ -67,7 +67,6 @@ static func _wall_image() -> Image:
 	var seed_value: int = "L7/wall".hash() & 0x7fffffff
 	# 雜訊只產生正方形，縱向取樣兩次
 	var broad: PackedByteArray = LookTextures._noise(WALL_SIZE.x, seed_value, 0.025)
-	var fine: PackedByteArray = LookTextures._noise(WALL_SIZE.x, seed_value + 1, 0.16)
 	var marks: PackedFloat32Array = _wall_marks(random)
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(WALL_SIZE.x * WALL_SIZE.y * 3)
@@ -76,8 +75,7 @@ static func _wall_image() -> Image:
 		var layer: Vector3 = wall_layer((1.0 - (y + 0.5) / WALL_SIZE.y) * WALL_METERS) / LookTextures.RANGE * 255.0
 		for x: int in WALL_SIZE.x:
 			var noise_at: int = (y % WALL_SIZE.x) * WALL_SIZE.x + x
-			var factor: float = 1.0 + (broad[noise_at] / 255.0 - 0.5) * 0.09 + (fine[noise_at] / 255.0 - 0.5) * 0.05
-			factor += random.randf_range(-0.02, 0.02) - marks[at]
+			var factor: float = 1.0 + (broad[noise_at] / 255.0 - 0.5) * 0.07 - marks[at]
 			data[at * 3] = clampi(roundi(layer.x * factor), 0, 255)
 			data[at * 3 + 1] = clampi(roundi(layer.y * factor), 0, 255)
 			data[at * 3 + 2] = clampi(roundi(layer.z * factor), 0, 255)
@@ -106,7 +104,7 @@ static func _wall_marks(random: RandomNumberGenerator) -> PackedFloat32Array:
 	return result
 
 
-## 2.4 m 見方、4×4 片塑膠地磚：每片深淺略有不同、撒滿碎粒、接縫很細，還有推床的輪痕。
+## 2.4 m 見方、4×4 片塑膠地磚：每片深淺略有不同、接縫很細，還有推床的輪痕。
 static func _floor_image() -> Image:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = "L7/floor".hash()
@@ -134,11 +132,6 @@ static func _floor_image() -> Image:
 	for y: int in FLOOR_SIZE:
 		for x: int in FLOOR_SIZE:
 			var factor: float = 1.0 + shades[(y / tile) * 4 + x / tile] + (broad[at] / 255.0 - 0.5) * 0.1
-			var fleck: float = random.randf()
-			if fleck < 0.05:
-				factor -= 0.17
-			elif fleck > 0.95:
-				factor += 0.14
 			if x % tile == 0 or y % tile == 0:
 				factor = 0.74
 			factor -= tracks[at]

@@ -6,15 +6,17 @@ extends RefCounted
 ## 明暗倍率會超過 1，貼圖存「倍率 / RANGE」。與 surface.gdshader 的 SHADE_GAIN 一致。
 const RANGE: float = 1.5
 
+## 實拍掃描的材質（見 assets/textures/SOURCES.md），格式與這裡產生的貼圖相同
+const SCAN_DIR: String = "res://assets/textures/"
+
 ## 圖樣名稱 -> 貼圖一次重複涵蓋的公尺數
 const TILE_METERS: Dictionary = {
 	"grain": 2.0,
 	"wallpaper": 1.2,
-	"carpet": 1.6,
 	"ceiling_tiles": 1.2,
 }
 ## 圖樣名稱 -> 邊長像素
-const SIZES: Dictionary = {"grain": 128, "wallpaper": 256, "carpet": 256, "ceiling_tiles": 256}
+const SIZES: Dictionary = {"grain": 128, "wallpaper": 256, "ceiling_tiles": 256}
 
 
 static var _cache: Dictionary = {}
@@ -25,6 +27,16 @@ static func create(pattern: String, seed_text: String) -> ImageTexture:
 	if not _cache.has(key):
 		_cache[key] = build(pattern, seed_text)
 	return _cache[key]
+
+
+## 掃描材質的明暗與色差。
+static func scan(name: String) -> Texture2D:
+	return load(SCAN_DIR + name + ".webp")
+
+
+## 掃描材質的法線與粗糙度。
+static func scan_surface(name: String) -> Texture2D:
+	return load(SCAN_DIR + name + "_n.webp")
 
 
 ## 不經快取。
@@ -49,11 +61,8 @@ static func build(pattern: String, seed_text: String) -> ImageTexture:
 			var warm: float = 0.0
 			match pattern:
 				"wallpaper":
-					factor = _wallpaper(x, y) + low * 0.1 + high * 0.06 + random.randf_range(-0.025, 0.025)
+					factor = _wallpaper(x, y) + low * 0.06
 					warm = maxf(0.0, -low) * 0.35
-				"carpet":
-					factor = _carpet(x, y) + low * 0.16 + high * 0.28 + random.randf_range(-0.2, 0.2)
-					warm = maxf(0.0, high) * 0.3
 				"ceiling_tiles":
 					factor = _ceiling_tiles(x, y, size) + low * 0.07 + random.randf_range(-0.035, 0.035)
 					# 礦纖板的蟲蛀狀孔洞與針孔
@@ -133,14 +142,6 @@ static func _wallpaper(x: int, y: int) -> float:
 	elif seam == 1:
 		factor = 1.07
 	return factor
-
-
-## 圈毛地毯：交錯排列的毛圈。
-static func _carpet(x: int, y: int) -> float:
-	var row: int = y / 4
-	var cx: int = (x + (2 if row % 2 == 1 else 0)) % 4
-	var cy: int = y % 4
-	return 1.07 if cx == 1 and cy == 1 else (0.88 if cx == 3 or cy == 3 else 1.0)
 
 
 ## 2×2 片天花板礦纖板，片與片之間是略凸的金屬骨架。回傳大於 1 的位置是骨架。

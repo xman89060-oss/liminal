@@ -3,8 +3,10 @@ extends LevelLook
 
 ## 貼圖是 8×8 片磁磚，各表面用不同的涵蓋公尺數得到不同片尺寸
 const TILES_PER_SIDE: int = 8
-const TILE_PIXELS: int = 64
-const GROUT_PIXELS: int = 3
+const TILE_PIXELS: int = 128
+const GROUT_PIXELS: int = 5
+## 釉面圓角的寬度
+const BEVEL_PIXELS: int = 6
 const GROUT_SHADE: float = 0.72
 ## surface -> 貼圖一次重複涵蓋的公尺數（片邊長 15、20、30、10 公分）
 const TILE_METERS: Dictionary = {"wall": 1.2, "floor": 1.6, "ceiling": 2.4, "trim": 0.8}
@@ -118,6 +120,14 @@ static var _skylight_shader: Shader
 static var _water_shader: Shader
 
 
+## 掃描材質疊在磁磚上：釉面的輕微起伏與砂漿顆粒
+const SCANS: Dictionary = {
+	"wall": {"name": "stucco", "meters": 1.2, "overlay": 0.25, "normal": 0.15, "rough": 0.3},
+	"floor": {"name": "stucco", "meters": 1.6, "overlay": 0.35, "normal": 0.2, "rough": 0.4},
+	"ceiling": {"name": "stucco", "meters": 2.4, "overlay": 0.25, "normal": 0.15, "rough": 0.3},
+}
+
+
 ## 蓋掉 RELIEF 的部分值
 const SURFACE_FEEL: Dictionary = {
 	"wall": {"relief_strength": 2.8, "detail_strength": 0.02, "specular_amount": 0.18, "specular_power": 60.0, "specular_variation": 0.15},
@@ -154,11 +164,15 @@ static func tile_image() -> Image:
 			var at: Vector2i = Vector2i(column, row) * TILE_PIXELS + Vector2i(GROUT_PIXELS, GROUT_PIXELS)
 			var base: float = 1.0 + random.randf_range(-0.025, 0.02)
 			image.fill_rect(Rect2i(at, Vector2i(face, face)), _shade(base))
-			# 釉面的圓角：上、左受光，下、右有陰影
-			image.fill_rect(Rect2i(at, Vector2i(face, 2)), _shade(base + 0.07))
-			image.fill_rect(Rect2i(at, Vector2i(2, face)), _shade(base + 0.05))
-			image.fill_rect(Rect2i(at + Vector2i(0, face - 2), Vector2i(face, 2)), _shade(base - 0.09))
-			image.fill_rect(Rect2i(at + Vector2i(face - 2, 0), Vector2i(2, face)), _shade(base - 0.06))
+			# 釉面的圓角：一圈一圈漸層，上、左受光，下、右有陰影
+			for step: int in BEVEL_PIXELS:
+				var fade: float = 1.0 - float(step) / BEVEL_PIXELS
+				var inner: int = face - step * 2
+				var corner: Vector2i = at + Vector2i(step, step)
+				image.fill_rect(Rect2i(corner, Vector2i(inner, 1)), _shade(base + 0.09 * fade))
+				image.fill_rect(Rect2i(corner, Vector2i(1, inner)), _shade(base + 0.06 * fade))
+				image.fill_rect(Rect2i(corner + Vector2i(0, inner - 1), Vector2i(inner, 1)), _shade(base - 0.12 * fade))
+				image.fill_rect(Rect2i(corner + Vector2i(inner - 1, 0), Vector2i(1, inner)), _shade(base - 0.08 * fade))
 	image.generate_mipmaps()
 	return image
 
@@ -262,6 +276,10 @@ func _build_lamp() -> ArrayMesh:
 	skylight.set_shader_parameter("intensity", 1.6)
 	mesh.surface_set_material(0, skylight)
 	return mesh
+
+
+func _scan(surface: String) -> Dictionary:
+	return SCANS.get(surface, {})
 
 
 func _relief(surface: String) -> Dictionary:

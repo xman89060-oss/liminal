@@ -19,8 +19,16 @@ static var _textures: Dictionary = {}
 ## 蓋掉 RELIEF 的部分值
 const SURFACE_FEEL: Dictionary = {
 	"wall": {"relief_strength": 1.4, "detail_strength": 0.18},
-	"floor": {"relief_strength": 2.2, "detail_strength": 0.55, "specular_amount": 0.0},
+	"floor": {"relief_strength": 0.8, "specular_amount": 0.0},
 	"ceiling": {"relief_strength": 1.6},
+}
+
+
+## 掃描材質：隔間板布面、地毯毛面、礦纖板
+const SCANS: Dictionary = {
+	"wall": {"name": "fabric", "meters": 0.6, "overlay": 0.7, "normal": 0.7, "rough": 0.2},
+	"floor": {"name": "carpet_office", "meters": 1.0, "overlay": 1.0, "rough": 0.0},
+	"ceiling": {"name": "stucco", "meters": 0.8, "overlay": 0.8, "rough": 0.2},
 }
 
 
@@ -146,10 +154,10 @@ static func build_texture(pattern: String) -> ImageTexture:
 			var warm: float = 0.0
 			match pattern:
 				"carpet_tiles":
-					factor = _carpet_tile(x, y) + low * 0.1 + high * 0.18 + random.randf_range(-0.17, 0.17)
+					factor = _carpet_tile(x, y) + low * 0.1
 					warm = maxf(0.0, high) * 0.35
 				"office_panels":
-					factor = _panel(x, y) + low * 0.08 + high * 0.06 + random.randf_range(-0.035, 0.035)
+					factor = _panel(x, y) + low * 0.08
 					warm = maxf(0.0, -low) * 0.15
 				"office_ceiling":
 					factor = _ceiling_tile(x, y) + low * 0.05 + random.randf_range(-0.03, 0.03)
@@ -191,29 +199,23 @@ static func _marks(pattern: String, random: RandomNumberGenerator) -> PackedFloa
 	return result
 
 
-## 2×2 塊 50 cm 方塊地毯，相鄰兩塊毛向轉 90 度、明暗不同，接縫略深。
+## 2×2 塊 50 cm 方塊地毯，相鄰兩塊明暗不同，接縫略深。毛面由掃描材質提供。
 static func _carpet_tile(x: int, y: int) -> float:
 	var half: int = SIZE / 2
 	var sideways: bool = (x / half + y / half) % 2 == 0
 	if x % half == 0 or y % half == 0:
 		return 0.74
-	var along: int = x if sideways else y
-	var across: int = y if sideways else x
-	var factor: float = 1.05 if sideways else 0.94
-	factor += 0.08 if across % 6 < 3 else -0.08
-	if along % 5 == 0:
-		factor -= 0.07
-	return factor
+	return 1.05 if sideways else 0.94
 
 
-## 1.2 m 寬的隔間板：鋁壓條、陰影縫與淡淡的織紋。
+## 1.2 m 寬的隔間板：鋁壓條與陰影縫。織紋由掃描材質提供。
 static func _panel(x: int, y: int) -> float:
 	var local: int = x % (SIZE / 2)
 	if local < 2:
 		return 1.14
 	if local == 2 or local == SIZE / 2 - 1:
 		return 0.7
-	return 0.975 if (x + y) % 3 == 0 or (x - y + SIZE) % 4 == 0 else 1.01
+	return 1.0
 
 
 ## 2×2 片 50 cm 礦纖板與白色明架。
@@ -228,6 +230,10 @@ static func _ceiling_tile(x: int, y: int) -> float:
 	if lx >= half - 2 or ly >= half - 2:
 		return 0.85
 	return 1.0
+
+
+func _scan(surface: String) -> Dictionary:
+	return SCANS.get(surface, {})
 
 
 func _relief(surface: String) -> Dictionary:

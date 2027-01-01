@@ -7,6 +7,8 @@ uniform vec3 l4_brass : source_color = vec3(0.62, 0.47, 0.24);
 uniform vec3 l4_plaster : source_color = vec3(0.8, 0.72, 0.58);
 uniform float l4_sconce_strength = 0.0;
 uniform float l4_sconce_off_rate = 0.0;
+// 木紋的掃描材質
+uniform sampler2D l4_wood_map : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 
 const float L4_DOOR_HEIGHT = 2.1;
 const float L4_SCONCE_SPACING = 6.0;
@@ -20,8 +22,8 @@ float l4_band(float v, float from, float to, float aa) {
 }
 
 vec3 l4_grain(float u, float y) {
-	float grain = texture(grime_map, vec2(u * 1.9, y * 0.11)).r;
-	return l4_wood * (0.7 + 0.6 * grain);
+	// 掃描圖的木紋是橫的，轉 90 度讓牆板是直紋
+	return l4_wood * texture(l4_wood_map, vec2(y, u) / 1.2).rgb * SHADE_GAIN;
 }
 
 // 牆面由下而上：踢腳、護牆板、腰線、壁紙、天花線板
