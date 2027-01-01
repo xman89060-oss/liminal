@@ -1,13 +1,13 @@
-extends RefCounted
+extends "res://tools/validator_base.gd"
 ## 驗證 data/ 的格式與交叉引用。只回傳錯誤，不列印。
 
-const DIRS: Array[String] = ["N", "E", "S", "W"]
-const ROOM_KEYS: Array[String] = ["id", "footprint", "sockets", "weight", "rotatable", "layout", "params", "tags", "height_scale", "water", "note", "rules", "entities", "interactions"]
-const LEVEL_KEYS: Array[String] = ["id", "name", "cell_size", "height", "theme", "border_openings", "border_type", "loop_rate", "vista_rate", "passages", "passage_region", "passage_rate", "escape", "zones"]
+const DeckValidator: GDScript = preload("res://tools/deck_validator.gd")
+const ReliefValidator: GDScript = preload("res://tools/relief_validator.gd")
+const ROOM_KEYS: Array[String] = ["id", "footprint", "sockets", "weight", "rotatable", "layout", "params", "tags", "height_scale", "water", "note", "rules", "entities", "interactions", "relief", "link", "sockets_top"]
+const LEVEL_KEYS: Array[String] = ["id", "name", "cell_size", "height", "theme", "border_openings", "border_type", "loop_rate", "vista_rate", "passages", "passage_region", "passage_rate", "escape", "zones", "decks"]
 const MAX_FOOTPRINT: int = 8
 const CHUNK_CELLS: int = 16
 
-var errors: Array[String] = []
 var room_count: int = 0
 
 
@@ -41,18 +41,6 @@ func validate(registry: Dictionary, levels: Dictionary, rooms: Dictionary) -> Ar
 func _check_level_known(level_id: String, levels: Dictionary, folder: String) -> void:
 	if not levels.has(level_id):
 		errors.append("%s/%s: 沒有對應的 levels 檔案" % [folder, level_id])
-
-
-func _check_keys(data: Dictionary, required: Array, allowed: Array, where: String) -> bool:
-	var ok: bool = true
-	for key: String in required:
-		if not data.has(key):
-			errors.append("%s: 缺少 %s" % [where, key])
-			ok = false
-	for key: String in data:
-		if not key in allowed:
-			errors.append("%s: 未知欄位 %s" % [where, key])
-	return ok
 
 
 func _check_id(data: Variant, level_id: String, folder: String, seen: Dictionary) -> String:
@@ -99,36 +87,12 @@ func _check_room(room: Variant, level_id: String, registry: Dictionary, seen: Di
 	_check_sockets(room["sockets"], int(size[0]), int(size[1]), id, registry)
 
 
-func _check_sockets(sockets: Array, width: int, depth: int, id: String, registry: Dictionary) -> void:
-	if sockets.is_empty():
-		errors.append("%s: 至少需要一個 socket" % id)
-	var seen: Dictionary = {}
-	for raw: Variant in sockets:
-		var parts: PackedStringArray = str(raw).split(",")
-		if not raw is String or parts.size() < 3 or parts.size() > 4 or not parts[0].is_valid_int() or not parts[1].is_valid_int() or not parts[2] in DIRS:
-			errors.append("%s: socket 格式錯誤 %s" % [id, raw])
-			continue
-		var x: int = parts[0].to_int()
-		var z: int = parts[1].to_int()
-		var dir: String = parts[2]
-		var inside: bool = x >= 0 and x < width and z >= 0 and z < depth
-		var on_edge: bool = (dir == "N" and z == 0) or (dir == "S" and z == depth - 1) or (dir == "W" and x == 0) or (dir == "E" and x == width - 1)
-		if not inside or not on_edge:
-			errors.append("%s: socket 不在外緣 %s" % [id, raw])
-		if parts.size() == 4 and not parts[3] in registry.get("socket_types", []):
-			errors.append("%s: 未知 socket 類型 %s" % [id, parts[3]])
-		var key: String = "%d,%d,%s" % [x, z, dir]
-		if seen.has(key):
-			errors.append("%s: socket 重複 %s" % [id, key])
-		seen[key] = true
-
-
 func _check_level(level: Variant, level_id: String, levels: Dictionary, rooms: Variant, registry: Dictionary) -> void:
 	var where: String = "levels/%s" % level_id
 	if not level is Dictionary:
 		errors.append("%s: 必須是物件" % where)
 		return
-	if not _check_keys(level, LEVEL_KEYS.filter(func(k: String) -> bool: return not k in ["escape", "vista_rate"]), LEVEL_KEYS, where):
+	if not _check_keys(level, LEVEL_KEYS.filter(func(k: String) -> bool: return not k in ["escape", "vista_rate", "decks"]), LEVEL_KEYS, where):
 		return
 	if level["id"] != level_id:
 		errors.append("%s: id 與檔名不同" % where)
@@ -136,6 +100,7 @@ func _check_level(level: Variant, level_id: String, levels: Dictionary, rooms: V
 		if not _is_number(level[key]) or level[key] <= 0:
 			errors.append("%s: %s 必須大於 0" % [where, key])
 	_check_zones(level["zones"], where, registry)
+	_check_vertical(level, where, rooms if rooms is Array else [], registry)
 	if level["border_type"] == "door" or not level["border_type"] in registry.get("socket_types", []):
 		errors.append("%s: border_type 必須是 wide 或 open" % where)
 	if not _is_number(level["loop_rate"]) or level["loop_rate"] < 0 or level["loop_rate"] > 1:
@@ -169,6 +134,48 @@ func _check_level(level: Variant, level_id: String, levels: Dictionary, rooms: V
 		errors.append("%s: 需要一個 1×1、四面可開口、不帶 params 的 filler 房間" % where)
 	if not has_passage:
 		errors.append("%s: 沒有 passage 房間" % where)
+
+
+## 天空、層、連通件與高低差（docs/vertical.md、docs/new-worlds.md）。
+func _check_vertical(level: Dictionary, where: String, rooms: Array, registry: Dictionary) -> void:
+	for key: String in ["height", "cell_size"]:
+		if not _is_number(level[key]) or level[key] <= 0:
+			return
+	var theme: Variant = level["theme"]
+	if theme is Dictionary and theme.has("sky") and not _is_color(theme["sky"]):
+		errors.append("%s: theme.sky 必須是 #rrggbb 顏色" % where)
+	# 子驗證器寫進同一份錯誤清單
+	var deck_check: DeckValidator = DeckValidator.new()
+	var relief_check: ReliefValidator = ReliefValidator.new()
+	deck_check.errors = errors
+	relief_check.errors = errors
+	var decks: Dictionary = {}
+	if level.has("decks"):
+		if not deck_check._check_decks(level, where, registry):
+			return
+		decks = level["decks"]
+	var found: Dictionary = {}
+	for room: Variant in rooms:
+		if not _is_usable_room(room):
+			continue
+		if ("link" in room.get("tags", [])) != room.has("link"):
+			errors.append("%s: tag link 與 link 欄位要一起出現" % room["id"])
+		elif room.has("link") and deck_check._check_link(room, level, decks, registry):
+			found[room["link"]] = true
+		if room.has("sockets_top") and not room.has("link"):
+			errors.append("%s: 只有 link 房間可以用 sockets_top" % room["id"])
+		if room.has("relief"):
+			relief_check._check_relief(room, level, decks, registry)
+		if _is_multi(decks):
+			deck_check._check_deck_height(room, level, decks)
+	deck_check._check_link_supply(decks, found, where)
+
+
+## 基本欄位已經壞掉的房間在 _check_room 報過了，這裡跳過。
+func _is_usable_room(room: Variant) -> bool:
+	return room is Dictionary and room.get("id") is String and _is_int_pair(room.get("footprint"), 1, MAX_FOOTPRINT) \
+		and room.get("sockets") is Array and room.get("tags", []) is Array and room.get("params", {}) is Dictionary \
+		and _is_number(room.get("height_scale", 1))
 
 
 ## 每個世界都要能從 L0 抵達，也要能回到 L0，否則玩家可能永遠卡住。
@@ -228,24 +235,6 @@ func _is_valid_filler(room: Dictionary) -> bool:
 		return false
 	for dir: String in DIRS:
 		if not room["sockets"].any(func(s: Variant) -> bool: return str(s) in ["0,0,%s" % dir, "0,0,%s,wide" % dir]):
-			return false
-	return true
-
-
-func _is_number(value: Variant) -> bool:
-	return value is int or value is float
-
-
-## JSON 的整數會被讀成 float，因此以數值判斷。
-func _is_int(value: Variant) -> bool:
-	return _is_number(value) and float(value) == floorf(value)
-
-
-func _is_int_pair(value: Variant, low: int, high: int) -> bool:
-	if not value is Array or value.size() != 2:
-		return false
-	for item: Variant in value:
-		if not _is_int(item) or item < low or item > high:
 			return false
 	return true
 
