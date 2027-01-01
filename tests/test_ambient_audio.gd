@@ -147,3 +147,68 @@ func test_events_play_and_stop_on_world_change() -> String:
 	if left:
 		return "換世界後舊的聲音沒有清掉"
 	return ""
+
+
+func test_ball_pit_has_its_own_footsteps() -> String:
+	var audio: AmbientAudio = AmbientAudio.new()
+	audio.play_level({})
+	_drain(audio)
+	var eager: bool = audio._steps.has("balls")
+	audio.footstep("balls")
+	var queued: int = audio._jobs.size()
+	audio.footstep("balls")
+	var queued_again: int = audio._jobs.size()
+	_drain(audio)
+	var streams: Array[AudioStream] = []
+	for surface: String in ["floor", "water", "balls"]:
+		var voice: AudioStreamPlayer = audio._voices[audio._next_voice]
+		audio.footstep(surface)
+		streams.append(voice.stream)
+	var ball_streams: Array = audio._steps["balls"]
+	var is_balls: bool = streams[2] in ball_streams
+	audio.play_level({})
+	var reset: bool = not audio._steps.has("balls")
+	audio.free()
+	if eager or queued != AmbientAudio.STEP_VARIANTS or queued_again != queued or not reset:
+		return "球池腳步應在第一次踩到時才合成，且只排一次"
+	if not is_balls or streams[2] == streams[0] or streams[2] == streams[1]:
+		return "球池應有自己的腳步聲"
+	var samples: PackedFloat32Array = _samples(streams[2])
+	if (streams[2] as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED or samples[samples.size() - 1] != 0.0:
+		return "腳步聲不該循環，尾端要歸零"
+	if SoundSynth.balls(0).data == SoundSynth.balls(1).data or SoundSynth.balls(0).data != SoundSynth.balls(0).data:
+		return "變化版本應不同，相同參數應相同"
+	return ""
+
+
+func test_wind_loop_is_seamless() -> String:
+	var stream: AudioStreamWAV = EventSynth.wind()
+	var samples: PackedFloat32Array = _samples(stream)
+	if stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.loop_end != samples.size():
+		return "循環設定錯誤"
+	var largest: float = 0.0
+	for i: int in range(1, samples.size()):
+		largest = maxf(largest, absf(samples[i] - samples[i - 1]))
+	if absf(samples[0] - samples[samples.size() - 1]) > largest:
+		return "接點有跳動"
+	return ""
+
+
+func test_wind_only_where_set_and_stops_on_world_change() -> String:
+	var audio: AmbientAudio = AmbientAudio.new()
+	audio.play_level({})
+	_drain(audio)
+	var silent: bool = audio._wind.stream == null
+	audio.play_level({"theme": {"wind_db": -15}})
+	_drain(audio)
+	var blowing: bool = audio._wind.stream != null and is_equal_approx(audio._wind.volume_db, -15.0)
+	audio.play_level({})
+	var stopped: bool = audio._wind.stream == null
+	audio.free()
+	if not silent:
+		return "沒寫 wind_db 不該有風"
+	if not blowing:
+		return "沒有風聲或音量沒套用"
+	if not stopped:
+		return "換世界後風聲沒有停"
+	return ""

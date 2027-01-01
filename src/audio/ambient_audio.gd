@@ -3,7 +3,7 @@ extends Node
 ## 環境聲與腳步聲。參數讀自 level["theme"]，全部可省略：
 ## hum_db 嗡鳴音量、hum_hz 嗡鳴基頻、air_db 底噪音量、step_db 腳步音量、
 ## step_hardness 地面硬度 0（地毯）～1（磁磚）、reverb 腳步與遠處聲音的殘響 0～1、
-## water_db 水聲循環的音量（沒寫就沒有水聲）、
+## water_db 水聲循環的音量（沒寫就沒有水聲）、wind_db 風聲循環的音量（沒寫就沒有風）、
 ## events 偶爾傳來的聲音 [{"sound": EventSynth.NAMES 之一, "db": 音量, "gap": [最短, 最長安靜秒數]}]。
 
 const DEFAULTS: Dictionary = {"hum_db": -20.0, "hum_hz": 120.0, "air_db": -26.0, "step_db": -8.0, "step_hardness": 0.3, "reverb": 0.0}
@@ -17,6 +17,7 @@ const FIRST_DELAY: Vector2 = Vector2(1.5, 5.0)
 var _hum: AudioStreamPlayer
 var _air: AudioStreamPlayer
 var _water: AudioStreamPlayer
+var _wind: AudioStreamPlayer
 var _event_players: Array[AudioStreamPlayer] = []
 ## 每個元素：{"player", "streams", "db", "gap": Vector2, "wait": 距離下次的秒數}
 var _events: Array[Dictionary] = []
@@ -26,6 +27,7 @@ var _cache: Dictionary = {}
 var _jobs: Array[Callable] = []
 var _next_voice: int = 0
 var _last_variant: int = -1
+var _reverb: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -33,6 +35,7 @@ func _init() -> void:
 	_hum = _add_player()
 	_air = _add_player()
 	_water = _add_player()
+	_wind = _add_player()
 	for i: int in MAX_EVENTS:
 		_event_players.append(_add_player())
 	for i: int in VOICES:
@@ -44,10 +47,9 @@ func play_level(level: Dictionary) -> void:
 	var hum_hz: float = _param(theme, "hum_hz")
 	var hardness: float = _param(theme, "step_hardness")
 	var reverb: float = _param(theme, "reverb")
-	# 上一個世界的鐘聲、水聲不該跟著過來。
-	_water.stop()
-	_water.stream = null
-	for player: AudioStreamPlayer in _event_players:
+	_reverb = reverb
+	# 上一個世界的鐘聲、水聲、風聲不該跟著過來。
+	for player: AudioStreamPlayer in [_water, _wind] + _event_players:
 		player.stop()
 		player.stream = null
 	_hum.volume_db = _param(theme, "hum_db")
@@ -66,6 +68,9 @@ func play_level(level: Dictionary) -> void:
 	if theme.has("water_db"):
 		_water.volume_db = float(theme["water_db"])
 		_jobs.append(_start_loop.bind(_water, "water", EventSynth.water))
+	if theme.has("wind_db"):
+		_wind.volume_db = float(theme["wind_db"])
+		_jobs.append(_start_loop.bind(_wind, "wind", EventSynth.wind))
 	_events = []
 	var specs: Array = theme.get("events", [])
 	for i: int in mini(specs.size(), MAX_EVENTS):
@@ -73,9 +78,12 @@ func play_level(level: Dictionary) -> void:
 	set_process(true)
 
 
-## surface 為 "water" 時是水聲，其他一律當作實心地面。
+## surface 為 "water" 是水聲、"balls" 是球池，其他一律當作實心地面。
 func footstep(surface: String) -> void:
-	var variants: Array = _steps.get("water" if surface == "water" else "floor", [])
+	# 球池很少見，第一次踩進去才合成，其他世界切換時不必多等；合成完之前的那一步沒有聲音。
+	if surface == "balls" and not _steps.is_empty() and not _steps.has("balls"):
+		_queue_ball_steps()
+	var variants: Array = _steps.get(surface if surface in ["water", "balls"] else "floor", [])
 	if variants.is_empty():
 		return
 	var index: int = _rng.randi_range(0, variants.size() - 1)
@@ -132,6 +140,13 @@ func _start_loop(player: AudioStreamPlayer, key: String, make: Callable) -> void
 
 func _add_step(kind: String, key: String, make: Callable) -> void:
 	_steps[kind].append(_cached(key, make))
+
+
+func _queue_ball_steps() -> void:
+	_steps["balls"] = []
+	for i: int in STEP_VARIANTS:
+		_jobs.append(_add_step.bind("balls", "balls %s %d" % [_reverb, i], SoundSynth.balls.bind(i, _reverb)))
+	set_process(true)
 
 
 func _add_event(player: AudioStreamPlayer, spec: Dictionary, reverb: float) -> void:
