@@ -6,6 +6,8 @@ const WALL_COLOR: Color = Color("#2b2a27")
 const WATER_COLOR: Color = Color("#4fa3b5")
 const CLUE_COLOR: Color = Color("#7a4fa0")
 const PASSAGE_COLOR: Color = Color("#c8402f")
+## 依 link_side：無、下端（往上）、上端（往下）、深井
+const LINK_COLORS: Array[Color] = [Color.BLACK, Color("#d99a2b"), Color("#3b6ea8"), Color("#15130f")]
 const OPENING_RATIO: Dictionary = {"door": 0.4, "open": 0.8, "wide": 1.0}
 
 
@@ -20,7 +22,9 @@ static func draw(plan: ChunkPlan, level: Dictionary, px: int) -> Image:
 		var color: Color = base
 		if room.template.has("water"):
 			color = base.lerp(WATER_COLOR, clampf(0.25 + float(room.template["water"]) * 0.5, 0.0, 0.8))
-		if index == plan.passage_room:
+		if room.link_side != 0:
+			color = LINK_COLORS[room.link_side]
+		elif index == plan.passage_room:
 			color = Color.LIME_GREEN if plan.passage_to == "ESCAPE" else PASSAGE_COLOR
 		elif index == plan.clue_room:
 			color = CLUE_COLOR
