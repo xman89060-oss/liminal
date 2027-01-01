@@ -24,6 +24,25 @@ static func generator(world_seed: int, id: String) -> MapGenerator:
 	return MapGenerator.new(world_seed, level(id), rooms(id), escape_plan(world_seed))
 
 
+## 世界高度 y（腳底）在哪一層。下沉區最深 1.0 m，往上偏 1.1 仍算本層；沒有 decks 時為 0。
+static func deck_at(y: float, level: Dictionary) -> int:
+	var decks: Dictionary = level.get("decks", {})
+	if decks.is_empty():
+		return 0
+	var deck: int = floori((y + 1.1) / float(decks["pitch"]))
+	if decks["min"] != null:
+		deck = maxi(deck, int(decks["min"]))
+	if decks["max"] != null:
+		deck = mini(deck, int(decks["max"]))
+	return deck
+
+
+## 該層地板的世界高度。
+static func deck_y(deck: int, level: Dictionary) -> float:
+	var decks: Dictionary = level.get("decks", {})
+	return 0.0 if decks.is_empty() else deck * float(decks["pitch"])
+
+
 static func escape_plan(world_seed: int) -> EscapePlan:
 	var levels: Array = []
 	for id: String in ids():
